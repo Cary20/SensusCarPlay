@@ -4,6 +4,15 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.12.0-alpha • Dźwięk po ponownym połączeniu i przyciski
+
+Dotyczy CarPlay po kablu. **Tej wersji w aucie jeszcze nie sprawdzano.**
+
+- **Dźwięk:** po oddaniu dźwięku innemu źródłu auto odmawiało go aplikacji aż do ponownego uruchomienia. Aplikacja jest teraz zgłoszona w aucie jako multimedialna, tak jak radio, a po odmowie prosi o dźwięk ponownie na kilka sposobów.
+- **Przyciski odtwarzania, następny i poprzedni utwór** trafiają do iPhone'a, gdy dźwięk należy do CarPlay. Nie wiadomo jeszcze, czy auto przekazuje w ten sposób także przyciski z kierownicy.
+
+Po aktualizacji aplikacja może pojawić się w miejscu aplikacji multimedialnych. Sposób odbierania przycisków pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). Próby CarPlay bez kabla są na razie odłożone.
+
 ## 0.11.1-alpha • Droga z hotspotu do radia
 
 W aucie iPhone **zgłosił gotowość do CarPlay bez kabla**, ale dostał od nas zły adres i nie dotarł do radia. Pomiar komputerem pokazał, że hotspot auta przepuszcza do radia tylko wtedy, gdy auto ma internet przez Bluetooth. Aplikacja czeka teraz na to połączenie i dopiero wtedy zaprasza iPhone'a, a gdy adres się zmieni, zaprasza od razu ponownie. **Tej wersji w aucie jeszcze nie sprawdzano.**
