@@ -4,6 +4,17 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.11.1-alpha • Droga z hotspotu do radia
+
+W aucie iPhone **zgłosił gotowość do CarPlay bez kabla**, ale dostał od nas zły adres i nie dotarł do radia. Pomiar komputerem pokazał, że hotspot auta przepuszcza do radia tylko wtedy, gdy auto ma internet przez Bluetooth. Aplikacja czeka teraz na to połączenie i dopiero wtedy zaprasza iPhone'a, a gdy adres się zmieni, zaprasza od razu ponownie. **Tej wersji w aucie jeszcze nie sprawdzano.**
+
+1. Na postoju włącz w iPhonie **Hotspot osobisty**, a w aucie wybierz internet **przez Bluetooth** z tego iPhone'a.
+2. Włącz hotspot Wi-Fi auta i połącz z nim iPhone'a.
+3. Odłącz kabel, otwórz aplikację i dotknij **Wireless test**.
+4. W Ustawieniach iPhone'a rozłącz auto w Bluetooth i połącz je ponownie. Gdy zapyta o CarPlay, zgódź się.
+5. Sprawdź, czy internet przez Bluetooth wrócił. Jeśli nie, włącz go w aucie jeszcze raz.
+6. Na koniec dotknij **Stop test**, a potem **Save to USB**.
+
 ## 0.11.0-alpha • Próba CarPlay bez kabla
 
 Próba Bluetooth udała się w aucie w całości: iPhone przyjął auto i poprosił o Wi-Fi. Przycisk **Wireless test** idzie teraz do końca: podaje iPhone'owi hotspot auta i adres naszego odbiornika. Jeśli iPhone do niego dotrze, rusza CarPlay bez kabla, z obrazem, dźwiękiem i mapą na zegarach. **Tej wersji w aucie jeszcze nie sprawdzano.** Nie wiadomo, czy hotspot auta przepuści iPhone'a do radia. CarPlay po kablu działa jak dotąd.
