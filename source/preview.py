@@ -63,6 +63,13 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
                 continue
             press('button0'); press('button1')
             assert calls == {'start': [1], 'plug': [3], 'call': [3], 'good': [1, 2], 'bad': [1, 2]}[name], (name, calls)
+            calls.clear(); press('button2'); first = list(calls); view.grabWindow().save(str(base/f'out/{name}-sure.png'))
+            press('button2'); assert not first and calls == ([] if state.get('running') == 1 else [4]), (name, first, calls)
+            root.setProperty('wiped', 2); QTest.qWait(20)
+            for b in ('button0', 'button1', 'button2'):
+                for t in find(root, b).childItems():
+                    assert not t.property('text') or t.width() < find(root, b).width()-8, (name, t.property('text'), t.width())
+            root.setProperty('wiped', 0)
             for i in range(9):
                 row = find(root, f'row{i}')
                 assert row.property('text') and row.width() < 470, (name, i, row.property('text'), row.width())

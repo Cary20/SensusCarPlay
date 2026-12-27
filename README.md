@@ -4,6 +4,10 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.4.1-alpha • Czyszczenie danych
+
+**Wyczyść dane** usuwa z radia wszystko, co zapisała aplikacja: raporty, klucze parowania z telefonami i `mapa.h264` z wersji 0.2.x. Trzeba dotknąć dwa razy, a odbiornik musi być zatrzymany. Przy następnym połączeniu iPhone sparuje się od nowa. Plików na pendrive aplikacja nie usuwa.
+
 ## 0.4.0-alpha • Dźwięk
 
 - **Dźwięk z głośników auta:** muzyka, nawigacja i rozmowy. Gdy wybierzesz radio, iPhone dostaje polecenie pauzy. Komunikaty nawigacji próbują wtedy grać na drugim wyjściu.

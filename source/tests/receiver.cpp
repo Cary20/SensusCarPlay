@@ -1,6 +1,7 @@
 // The whole receiver against a pretended radio: Bonjour, firewall, chip, and a phone that calls back. Time runs ten times faster.
 #define TEST
 #include "../src/receiver.cpp"
+#include "../src/wipe.h"
 #undef ihu_log
 static bool refuse,silent; static int first0;
 #include <sys/socket.h>
@@ -29,7 +30,8 @@ static BOOL ctl(HANDLE h,DWORD code,void *in,DWORD n,void*,DWORD,DWORD*,void*) {
 BOOL ReadFile(HANDLE h,void *to,DWORD n,DWORD *got,void*) { std::lock_guard<std::recursive_mutex> l(m); auto &f=open_[h]; if(f.chip) { if(atWork) { assert(GetTickCount()-signing>=290); atWork=false; } if(busy-->0) return 0; Bytes v; if(reg<4) v={3}; else if(reg==0x10) v={(unsigned char)(signature.empty()?0x80:0x10)}; else if(reg==0x11) v={0,128}; else if(reg==0x12) v=signature; else if(reg==0x30) v={(unsigned char)(certificate.size()>>8),(unsigned char)certificate.size()}; else if(reg==0x31) v=certificate; assert(n==v.size()); memcpy(to,v.data(),n); *got=n; return 1; } auto &d=disk[f.name]; size_t k=std::min<size_t>(n,d.size()-f.at); memcpy(to,d.data()+f.at,k); f.at+=k; *got=(DWORD)k; return 1; }
 BOOL WriteFile(HANDLE h,const void *p,DWORD n,DWORD *done,void*) { std::lock_guard<std::recursive_mutex> l(m); auto &f=open_[h]; auto b=(const unsigned char*)p; if(!f.chip) { auto &d=disk[f.name]; d.insert(d.end(),b,b+n); } else if(reg==0x20) { assert(n==22 && !b[0] && b[1]==20); } else { assert(reg==0x10 && *b==1); atWork=true; signing=GetTickCount(); if(!signs++) return 1; signature=Bytes(128,7); } *done=n; return 1; }
 DWORD GetFileSize(HANDLE h,DWORD*) { return (DWORD)disk[open_[h].name].size(); } BOOL FlushFileBuffers(HANDLE) { return 1; } BOOL DeleteFileW(const wchar_t *n) { disk.erase(n); return 1; } BOOL CreateDirectoryW(const wchar_t*,void*) { return 1; }
-HANDLE FindFirstFileW(const wchar_t*,WIN32_FIND_DATAW *e) { e->dwFileAttributes=16; wcscpy(e->cFileName,L"UH0"); return (HANDLE)5; } BOOL FindNextFileW(HANDLE,WIN32_FIND_DATAW *e) { if(!wcscmp(e->cFileName,L"UH1")) return 0; wcscpy(e->cFileName,L"UH1"); return 1; } BOOL FindClose(HANDLE) { return 1; }
+static std::vector<std::wstring> listed_;
+HANDLE FindFirstFileW(const wchar_t *p,WIN32_FIND_DATAW *e) { if(std::wstring(p)==Data+L"*") { listed_.clear(); for(auto &f:disk) if(!f.first.compare(0,Data.size(),Data)) listed_.push_back(f.first.substr(Data.size())); if(listed_.empty()) return INVALID_HANDLE_VALUE; e->dwFileAttributes=0; wcscpy(e->cFileName,listed_.back().c_str()); return (HANDLE)6; } e->dwFileAttributes=16; wcscpy(e->cFileName,L"UH0"); return (HANDLE)5; } BOOL FindNextFileW(HANDLE h,WIN32_FIND_DATAW *e) { if(h==(HANDLE)6) { listed_.pop_back(); if(listed_.empty()) return 0; wcscpy(e->cFileName,listed_.back().c_str()); return 1; } if(!wcscmp(e->cFileName,L"UH1")) return 0; wcscpy(e->cFileName,L"UH1"); return 1; } BOOL FindClose(HANDLE) { return 1; }
 static std::vector<std::thread> workers; HANDLE CreateThread(void*,DWORD,DWORD(*f)(void*),void *a,DWORD,DWORD*) { workers.emplace_back(f,a); return (HANDLE)workers.size(); } DWORD WaitForSingleObject(HANDLE h,DWORD) { workers[(size_t)h-1].join(); return 0; } HANDLE CreateMutexW(void*,BOOL,const wchar_t*) { return (HANDLE)7; }
 DWORD GetModuleFileNameW(HANDLE,wchar_t *o,DWORD) { wcscpy(o,L"\\HDD3\\Qt\\0x000000E9\\app\\SensusCarPlayReceiver.exe"); return (DWORD)wcslen(o); }
 // ---- the radio's sockets on those of this computer
@@ -91,5 +93,5 @@ int main(int c,char **v) {
     assert(rules==want);
     assert(s.step==check::StepDone && !s.problem && s.wall==(refuse?5u:1u) && s.shown==1 && s.phone && s.asked==200 && s.joined==1 && s.chip==1 && s.ms>=39000 && s.display==2 && s.exported==1 && !refs && !wallOpen && open_.empty());
     assert(proof>1068 && signs==2 && asked.find("GET /ctrl-int/1/connect HTTP/1.1\r\nHost: private.local.\r\n")==0 && asked.find("AirPlay-Receiver-Device-ID: ")!=asked.npos);
-    assert(disk[Data+L"identity.bin"].size()==sizeof(pairing::Me) && disk.count(L"\\UH1\\SensusCarPlay\\odbiornik.txt") && said.find("rivate")==said.npos && said.find("sums 1")!=said.npos); puts("OK"); fflush(stdout); _Exit(0);
+    assert(disk[Data+L"identity.bin"].size()==sizeof(pairing::Me) && disk.count(L"\\UH1\\SensusCarPlay\\odbiornik.txt") && said.find("rivate")==said.npos && said.find("sums 1")!=said.npos); disk[Data+L"mapa.h264"]=Bytes(9,1); const size_t others=disk.size(); size_t mine=0; for(auto &f:disk) mine+=!f.first.compare(0,Data.size(),Data); assert(mine>=3 && !wipe::run(base) && disk.size()==others-mine && disk.count(L"\\UH1\\SensusCarPlay\\odbiornik.txt")); puts("OK"); fflush(stdout); _Exit(0);
 }

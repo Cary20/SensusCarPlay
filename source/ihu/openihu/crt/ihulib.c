@@ -10,6 +10,9 @@ void ihu_log_to_file(LPCWSTR path)
   if (g_logfile != INVALID_HANDLE_VALUE) SetFilePointer(g_logfile, 0, 0, FILE_END);
 }
 
+/* Added for SensusCarPlay: lets the file go, so that it can be deleted. */
+void ihu_log_end(void) { if (g_logfile != INVALID_HANDLE_VALUE) CloseHandle(g_logfile); g_logfile = INVALID_HANDLE_VALUE; }
+
 /* NKDbgPrintfW-style format (%d %u %x %s with wide strings). No floats: varargs
  * floats are doubles and the CE formatter does not print them. */
 void ihu_log(LPCWSTR fmt, ...)

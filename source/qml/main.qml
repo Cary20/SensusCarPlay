@@ -42,6 +42,10 @@ Item {
     property int soundKind: 0
     property int sounded: 0
     property int saving: 0
+    property int wiped: 0
+    property int sure: 0
+    Timer { running: !!sure; interval: 5000; onTriggered: sure=0 }
+    onRunningChanged: sure=0
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
@@ -83,7 +87,7 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.4.0"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.4.1"
         }
         Text {
             id: help
@@ -118,16 +122,23 @@ Item {
             visible: !!full || !nativeHost
             anchors.bottom: parent.bottom; anchors.bottomMargin: 34; x: 28; spacing: 14
             Repeater {
-                model: 2
+                model: 3
                 Rectangle {
                     objectName: "button"+index
-                    width: (pane.width-70)/2; height: 80; radius: 12
-                    color: !tap.enabled ? "#2b4352" : index ? "#ffe494" : "#44dec4"
+                    width: (pane.width-84)/3; height: 80; radius: 12
+                    color: !tap.enabled ? "#2b4352" : index===2 ? (sure ? "#ff9b8a" : "#9db6c4") : index ? "#ffe494" : "#44dec4"
                     Text {
-                        anchors.centerIn: parent; font.pixelSize: 26; color: tap.enabled ? "#07131d" : "#9db6c4"
-                        text: index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Zatrzymaj" : running ? "Połącz ponownie" : "Połącz"
+                        anchors.centerIn: parent; font.pixelSize: 21; color: tap.enabled ? "#07131d" : "#9db6c4"
+                        text: index===2 ? (sure ? "Na pewno usunąć?" : ["Wyczyść dane","Dane usunięte","Nie wszystko usunięte"][wiped]) : index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Zatrzymaj" : running ? "Połącz ponownie" : "Połącz"
                     }
-                    MouseArea { id: tap; anchors.fill: parent; enabled: index ? over : running!==1 || step>1; onClicked: root.probe(index ? 2 : running===1 ? 3 : 1) }
+                    MouseArea { id: tap; anchors.fill: parent; 
+                        enabled: index===2 ? running!==1 : index ? over : running!==1 || step>1
+                        onClicked: {
+                            if(index!==2) root.probe(index ? 2 : running===1 ? 3 : 1);
+                            else if(sure) { sure=0; root.probe(4) }
+                            else sure=1;
+                        }
+                    }
                 }
             }
         }

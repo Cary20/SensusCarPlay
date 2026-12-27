@@ -13,6 +13,7 @@ int ihu_main(void);
 
 void  ihu_log(LPCWSTR fmt, ...);        /* -> OutputDebugStringW (+ log file) */
 void  ihu_log_to_file(LPCWSTR path);    /* also append log lines to this file */
+void  ihu_log_end(void);
 extern void (*ihu_log_also)(const char *line, unsigned n);   /* added to the SDK: gets each line too (applog.h) */
 void *ihu_alloc(size_t n);              /* zeroed */
 void  ihu_free(void *p);

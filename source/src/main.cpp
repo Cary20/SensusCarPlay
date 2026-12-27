@@ -17,6 +17,7 @@ static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000E7
 #include "paint.h"
 #include "input.h"
 #include "export.h"
+#include "wipe.h"
 #include "voice.h"
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 
@@ -163,7 +164,19 @@ public:
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(what==2) { set("exported",(int)stick::run(g_base)); return; }
     if(what==3) { if(shared::area) shared::area->stop=1; return; }
+    if(what==4) {
+      // Not while a receiver works, also one that this app has not noticed yet.
+      if(running==1 || (!running && shared::area && shared::area->status.step && shared::area->status.step!=check::StepDone)) return;
+      ihu_log_end();
+      const unsigned left=wipe::run(g_base);
+      if(shared::area) { shared::clear(); memset(shared::area->sound,0,sizeof shared::area->sound); memset(shared::area->mic,0,sizeof shared::area->mic); shared::area->status=check::Status{}; }
+      seen=check::Status{};
+      publish(); state(0);
+      set("wiped",left ? 2 : 1);
+      return;
+    }
     if(what!=1 || running==1) return;
+    set("wiped",0);
     wchar_t path[320];
     if(!shared::area) { state(4); return; }
     if((hw::ended.get() && hw::ended.get()!=(0x10000|114)) || hw::broken.get()) { if(hw::ended.get()) startDecoder(); else hw::broken.put(0); }
