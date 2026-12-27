@@ -4,6 +4,17 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.14.0-alpha • Radio samo szuka iPhone'a
+
+Próba CarPlay bez kabla. Dotąd radio czekało, aż iPhone się odezwie. Teraz samo szuka go w hotspocie auta i wysyła mu prośbę o połączenie, tak jak LIVI. **Tej wersji w aucie jeszcze nie sprawdzano** i nie wiadomo, czy hotspot auta przepuści radio do telefonu. CarPlay po kablu działa tak jak w 0.13.0.
+
+1. Zostaw w aucie internet z jego własnej karty. Hotspot osobisty w iPhonie nie jest potrzebny.
+2. Włącz hotspot Wi-Fi auta i połącz z nim iPhone'a.
+3. Odłącz kabel, otwórz aplikację i dotknij **Wireless test**. Potem wyłącz i włącz Bluetooth w iPhonie.
+4. Odblokuj iPhone'a i odczekaj 3 minuty. Dotknij **Stop test**, a potem **Save to USB**.
+
+Aplikacja pokazuje, czy coś w hotspocie odpowiada radiu, czy znalazła iPhone'a i czy zgodził się połączyć.
+
 ## 0.13.0-alpha • CarPlay z powrotem na dole
 
 W 0.12.0 dźwięk po ponownym połączeniu i przyciski **zadziałały w aucie**, ale aplikacja przeniosła się do mediów. Teraz wraca na dół ekranu głównego, tak jak fabryczny CarPlay, a w mediach zostaje radio. **Tej wersji w aucie jeszcze nie sprawdzano.** Nie wiadomo, czy auto da na dole dźwięk i przyciski tak samo jak w mediach. Jeśli nie, w Homebrew można wrócić do 0.12.1.
