@@ -1,8 +1,12 @@
 # SensusCarPlay
 
-Próba zrobienia własnego odbiornika CarPlay dla Volvo Sensus IHU 3.2, z osobną mapą na zegary. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.2.1 próbuje połączyć się z iPhone'em, ale nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Próba zrobienia własnego odbiornika CarPlay dla Volvo Sensus IHU 3.2, z osobną mapą na zegary. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.2.2 próbuje połączyć się z iPhone'em, ale nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## 0.2.2-alpha • Dlaczego iPhone nie wchodzi
+
+W 0.2.1 iPhone przyjął wezwanie, ale się nie połączył. Raport zapisuje teraz reguły zapory radia, odrzucone przez nią pakiety, połączenia na portach obu odbiorników i to, jak oba są ogłoszone. Tylko odczyt, bez adresów. Jeśli iPhone nie wejdzie w 40 s, aplikacja woła go do fabrycznego odbiornika, którego port jest zamknięty, a po 65 s podaje się za niego: używa jego numeru do końca próby, tylko w pamięci.
 
 ## 0.2.1-alpha • Poprawiona zapora
 
@@ -18,7 +22,7 @@ Aplikacja ogłasza własny odbiornik, wzywa iPhone'a, paruje się z nim, podpisu
 - Aplikacja nie zmienia plików ani ustawień radia. We własnym folderze trzyma klucz odbiornika i klucze sparowanych telefonów.
 - Na pendrive, do folderu `SensusCarPlay`, trafia raport `odbiornik.txt` i `mapa.h264`: do 2 MB obrazu mapy. **Mapa może pokazywać, gdzie jesteś.** Raport nie zawiera nazw, adresów ani kluczy.
 
-Wersji 0.2.1 nie sprawdzano jeszcze w aucie. Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
+Wersji 0.2.2 nie sprawdzano jeszcze w aucie. Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
 
 Licencja: GPL-3.0-or-later. Składniki: `NOTICE.txt`.
 

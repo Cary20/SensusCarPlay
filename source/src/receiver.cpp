@@ -10,6 +10,7 @@ static unsigned begun;
 #include "chip.h"
 #include "wall.h"
 #include "finder.h"
+#include "probe.h"
 #include "export.h"
 using namespace check;
 static Status status;
@@ -80,13 +81,13 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.2.1");
+    ihu_log(L"[receiver] SensusCarPlay 0.2.2");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     save(base,status);
     if(!sock::start()) status.problem=1;
     else if(!pairing::begin() || !selfTest()) status.problem=2;
     else if(!session::openDoors()) status.problem=3;
-    HANDLE thread=0;
+    HANDLE thread=0,watch=0;
     if(!status.problem) {
         const u8 *at=0;
         pairing::certificate(at);
@@ -95,9 +96,11 @@ extern "C" int ihu_main(void) {
         session::begin(status);
         finder::status=&status; finder::door=session::port[session::Control];
         thread=CreateThread(0,0,finder::run,0,0,0);
+        watch=CreateThread(0,0,probe::run,0,0,0);
         unsigned saved=0,liveAt=0,mapAt=0;
         for(;;) {
             session::step(100);
+            probe::scope=finder::card>=10000000u ? finder::card-10000000u : finder::card;
             const unsigned ms=GetTickCount()-begun;
             finder::joined=session::lines[0].line!=sock::None || session::lines[1].line!=sock::None || session::lines[2].line!=sock::None;
             if(status.live && !liveAt) liveAt=ms;
@@ -108,10 +111,12 @@ extern "C" int ihu_main(void) {
             // Both screens for a while, or enough waiting for the second one.
             if(ms>=Seconds*1000u || (mapAt && status.main && ms-mapAt>15000) || (liveAt && ms-liveAt>50000)) break;
         }
-        finder::stop=1;
+        finder::stop=probe::stop=1;
         session::finish();
         WaitForSingleObject(thread,8000);
+        WaitForSingleObject(watch,8000);
         CloseHandle(thread);
+        CloseHandle(watch);
         wall::close();
         const unsigned kept=session::sampled<=session::Sample ? session::sampled : session::Sample;
         if(kept) writeFile(base,L"mapa.h264",session::sample,kept);
