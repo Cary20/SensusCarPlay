@@ -4,6 +4,11 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.8.1-alpha • Bez komunikatu o błędzie CarPlay
+
+- Gdy iPhone jest połączony z tą aplikacją, fabryczny CarPlay pomija swoje błędy, więc nie powinien pokazywać komunikatu „Błąd połączenia Apple CarPlay". Po zatrzymaniu albo odłączeniu iPhone'a zgłasza je znowu.
+- Działa tylko z tą wersją fabrycznego programu, którą sprawdzono. Zmiana jest w pamięci, znika po restarcie radia, a plików Volvo nie dotyka.
+
 ## 0.8.0-alpha • Informacje o trasie na zegarach
 
 - W kafelku na ekranie głównym, obok podglądu CarPlay, wybierasz treść zegarów: **Mapa**, **Mapa i czas** (z czasem dojazdu), **Wybór iPhone'a** albo **Tylko skręt**. Zmiana działa w trakcie połączenia i jest pamiętana.

@@ -14,6 +14,7 @@ static unsigned begun;
 #include "dim.h"
 #include "export.h"
 #include "programs.h"
+#include "quiet.h"
 using namespace check;
 static Status status;
 static wchar_t base[260];
@@ -93,7 +94,7 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.8.0");
+    ihu_log(L"[receiver] SensusCarPlay 0.8.1");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     if(!shared::open()) status.problem=5;
     else { shared::clear(); shared::area->stop=shared::area->wantMain=shared::area->calls=0; shared::area->status=status; }
@@ -102,7 +103,7 @@ extern "C" int ihu_main(void) {
     else if(!pairing::begin() || !selfTest()) status.problem=2;
     else if(!session::openDoors()) status.problem=3;
     plane::begin(base);
-    HANDLE thread[3]={};
+    HANDLE thread[4]={};
     if(!status.problem) {
         const u8 *at=0;
         pairing::certificate(at);
@@ -111,13 +112,14 @@ extern "C" int ihu_main(void) {
         session::begin(status);
         hw::source={mapOver,mapPaused,mapPeek,mapPop,mapWant};
         finder::status=&status; finder::door=session::port[session::Control];
-        DWORD (*const work[3])(void*)={finder::run,hw::run,dim::run};
-        for(int i=0;i<3;i++) if(!(thread[i]=CreateThread(0,0,work[i],0,0,0))) ihu_log(L"[receiver] no thread %d, error %u",i,GetLastError());
+        DWORD (*const work[4])(void*)={finder::run,hw::run,dim::run,quiet::run};
+        for(int i=0;i<4;i++) if(!(thread[i]=CreateThread(0,0,work[i],0,0,0))) ihu_log(L"[receiver] no thread %d, error %u",i,GetLastError());
         while(!shared::area->stop) {
             // A finger must not wait.
             session::step(status.now ? 10 : 100);
             const unsigned t=GetTickCount();
             finder::joined=session::lines[0].line!=sock::None || session::lines[1].line!=sock::None || session::lines[2].line!=sock::None;
+            quiet::wanted=finder::joined || status.now;
             if(session::screen[1].line!=sock::None) dim::lastAt.put(session::heard);
             status.step=status.now ? StepLive : status.joined ? StepJoined : status.phone ? StepPhone : StepWait;
             status.ms=t-begun;
@@ -125,11 +127,11 @@ extern "C" int ihu_main(void) {
             shared::area->status=status;
         }
         ihu_log(L"[receiver] stopped by the app");
-        finder::stop=over=1;
+        finder::stop=over=1; quiet::over=1;
         session::finish();
         if(!dim::finished) dim::finished=1;
         // The display first: it is wiped before anything else goes.
-        for(int i=2;i>=0;i--) if(thread[i]) { if(WaitForSingleObject(thread[i],8000)) ihu_log(L"[receiver] thread %d does not end",i); CloseHandle(thread[i]); }
+        for(int i=3;i>=0;i--) if(thread[i]) { if(WaitForSingleObject(thread[i],8000)) ihu_log(L"[receiver] thread %d does not end",i); CloseHandle(thread[i]); }
         wall::close();
     }
     ihu_log(L"[receiver] end: problem %u, wall %x, shown %x, phone %u, asked %u, joined %u, paired %u, verified %u, chip %x",
