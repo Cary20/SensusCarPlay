@@ -61,26 +61,33 @@ static unsigned certificate(const unsigned char *&at) {
     ihu_log(L"[chip] certificate %u bytes, error %u",size,size?0:failure);
     return size;
 }
-// The factory CarPlay uses the chip too. A signature that fails is asked for once more.
+// One signature, in the order and with the pause of the factory program (and of 0.1.0, which
+// was right in the car). The chip must be left alone while it signs: 0.2.0 to 0.2.2 asked after
+// 50 ms and got e80f0007 and e80f0004 for it. where: the step at which it ended.
+static unsigned once(const unsigned char digest[20],unsigned char *to,unsigned room,unsigned &where) {
+    unsigned char two[2]={},challenge[22]={0,20},status=1,version;
+    memcpy(challenge+2,digest,20);
+    where=1; for(unsigned i=0;i<4;i++) if(!get((unsigned char)(Version+i),&version,1)) return 0;
+    where=2; if(!put(Challenge,challenge,sizeof challenge)) return 0;
+    where=3; if(!put(Control,&status,1)) return 0;
+    Sleep(300);
+    where=4; if(!get(Control,&status,1)) return 0;
+    where=5; if(status&0x80) { failure=status; return 0; }
+    where=6; if(!get(SignatureSize,two,2)) return 0;
+    const unsigned n=two[0]<<8|two[1];
+    where=7; if(!n || n>room) { failure=n; return 0; }
+    where=8; return get(Signature,to,n) ? n : 0;
+}
+// The factory CarPlay uses the chip too: a signature that fails is asked for again.
 static unsigned sign(const unsigned char digest[20],unsigned char *to,unsigned room) {
-    for(int again=0;again<2;again++) {
-        unsigned char two[2]={},challenge[22]={0,20},status=1;
-        memcpy(challenge+2,digest,20);
+    for(int again=0;again<3;again++) {
+        unsigned where=0;
         if(!open()) return 0;
-        unsigned n=0;
-        if(put(Challenge,challenge,sizeof challenge) && put(Control,&status,1)) {
-            for(int i=0;i<20 && !n;i++) {
-                Sleep(50);
-                if(!get(Control,&status,1)) break;
-                if(status&0x80) { failure=status; break; }
-                if((status&0x70)==0x10 && get(SignatureSize,two,2)) { n=two[0]<<8|two[1]; break; }
-            }
-            if(n>room || !n || !get(Signature,to,n)) n=0;
-        }
+        const unsigned n=once(digest,to,room,where);
         CloseHandle(port);
         if(n) return n;
-        ihu_log(L"[chip] no signature, error %u",failure);
-        Sleep(200);
+        ihu_log(L"[chip] no signature, step %u, error %x",where,failure);
+        Sleep(300);
     }
     return 0;
 }

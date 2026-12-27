@@ -37,8 +37,8 @@ with ThreadPoolExecutor(8) as pool:
 helper = str(out/'receiver.o')
 subprocess.check_call(tc.cxx+tc.cflags+tc.cxxflags+['-Wall','-Wframe-larger-than=3900','-c','src/receiver.cpp','-o',helper])
 helper = tc.link('SensusCarPlayReceiver.exe',[helper]+objects,['coredll'])
-from PySide6.QtGui import QImage, QPainter, QColor, QPolygon
-from PySide6.QtCore import QPoint
+sys.path.insert(0,str(root))
+import icon
 with tempfile.TemporaryDirectory(dir=out) as tmp:
     pkg = Path(tmp)
     shutil.copy(exe, pkg)
@@ -50,18 +50,7 @@ with tempfile.TemporaryDirectory(dir=out) as tmp:
     for name in ['main.qml']:
         shutil.copy(root/'qml'/name,pkg/'qml')
     for name,size in [('icon',84),('app_pane',84),('mini',80),('tile',176)]:
-        image = QImage(size,size,QImage.Format_ARGB32)
-        image.fill(0)
-        p = QPainter(image)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.scale(size/100,size/100)
-        p.setPen(QColor('#44dec4'))
-        p.setBrush(QColor('#102435'))
-        p.drawRoundedRect(4,4,92,92,24,24)
-        p.setBrush(QColor('#44dec4'))
-        p.drawPolygon(QPolygon([QPoint(30,30),QPoint(70,30),QPoint(50,72)]))
-        p.end()
-        if not image.save(str(pkg/(name+'.png'))):
+        if not icon.draw(size).save(str(pkg/(name+'.png'))):
             raise RuntimeError(name)
     subprocess.check_call([sys.executable,root/'tools/ihu-manifest.py','app.conf',pkg])
     tool = root.parent/'SPAppstore-SampleRepo/repo-tool.py'

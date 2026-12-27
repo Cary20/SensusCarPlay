@@ -81,7 +81,7 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.2.2");
+    ihu_log(L"[receiver] SensusCarPlay 0.2.3");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     save(base,status);
     if(!sock::start()) status.problem=1;
