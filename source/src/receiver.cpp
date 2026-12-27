@@ -93,7 +93,7 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.6.0");
+    ihu_log(L"[receiver] SensusCarPlay 0.7.0");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     if(!shared::open()) status.problem=5;
     else { shared::clear(); shared::area->stop=shared::area->wantMain=shared::area->calls=0; shared::area->status=status; }
@@ -101,6 +101,7 @@ extern "C" int ihu_main(void) {
     else if(!sock::start()) status.problem=1;
     else if(!pairing::begin() || !selfTest()) status.problem=2;
     else if(!session::openDoors()) status.problem=3;
+    plane::begin(base);
     HANDLE thread[3]={};
     if(!status.problem) {
         const u8 *at=0;
@@ -137,7 +138,7 @@ extern "C" int ihu_main(void) {
             status.session,status.offers,status.live,status.events,status.main,status.mainWidth,status.mainHeight,status.map,status.mapWidth,status.mapHeight,status.broken,status.audio);
     ihu_log(L"[receiver] map: decoded %u, decoder %x, drawn %u, display %u, dropped %u",status.decoded,status.decoder,status.drawn,status.display,session::flow.dropped);
     status.exported=stick::run(base);
-    if(status.exported==1 && shared::area && status.drawn) {
+    if(status.exported==1 && shared::area && status.drawn && !dim::own) {
         status.saving=1; shared::area->status=status;
         programs::save(stick::folder,[]{ status.ms=GetTickCount()-begun; shared::area->status=status; });
         status.saving=0;

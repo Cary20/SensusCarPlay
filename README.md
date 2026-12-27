@@ -4,6 +4,13 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.7.0-alpha • Mapa bez mrugania
+
+- **Zegary:** mapa ma własną pamięć, a ekran czyta ją zamiast fabrycznej mapy. Nawigacja rysuje dalej w swoją, której wtedy nie widać. To sposób z [SensusAndroidAutoPlus](https://github.com/aaayd/SensusAndroidAutoPlus) (aaayd, GPL-3.0), gdzie działał w aucie z IHU 3.2. **Według jego autora radio raz uruchomiło się ponownie kilka sekund po włączeniu takiej mapy, z nieznanego powodu.** Dlatego sprawdzaj na postoju.
+- Po zatrzymaniu, awarii albo rozłączeniu iPhone'a wraca mapa fabryczna. Jeśli ten sposób się nie uda, aplikacja rysuje tak jak wcześniej, z mruganiem.
+- **Rozmowy:** usunięte stałe opóźnienie dźwięku o około pół sekundy, które mogło się pojawić na innym wyjściu.
+- Kopie bibliotek i nawigacji trafiają na pendrive już tylko wtedy, gdy ten sposób się nie uda.
+
 ## 0.6.0-alpha • Rozmowy i mały kafelek
 
 - **Mikrofon:** działa zawsze tak, jak wtedy, gdy było słychać Siri, i jest wzmacniany do 10 razy. Gdy mówi telefon, jest przyciszany, żeby rozmówca nie słyszał siebie.

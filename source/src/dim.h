@@ -3,6 +3,7 @@
 // table of planes: number 1 is the 640x480 place where the navigation draws its
 // map. The place is wiped and given back when the phone is not heard for three
 // seconds, so that an old map never stays in front of the driver.
+#include "plane.h"
 namespace dim {
 using U=unsigned;
 using hw::motion;
@@ -160,7 +161,7 @@ static U draw() {
                 if(!ok) { code=9; break; }
                 if(!on) ihu_log(L"[dim] map %u x %u on the driver display, GL error %u",width,height,glError());
                 on=true;
-                drawn=++frames;
+                ++frames; drawn=drawn+1;
                 // How often it got in between, for the report: it depends on what the display is set to.
                 if(frames%1800==0) ihu_log(L"[dim] %u frames, not seen %u, another in between %u, late by %u ms, beats missed %u, buffers %x %x",frames,same,between,wait,missed,at.shown,at.back);
             }
@@ -178,12 +179,44 @@ static U draw() {
     ihu_log(L"[dim] frames %u, not seen on the display %u",frames,same);
     return code;
 }
+// The better way: in memory of our own (plane.h). True: it worked until the end.
+static volatile U own;                                    // 1: it works
+static bool drawOwn() {
+    // As Qt does before it touches the display's library
+    HANDLE e=LoadLibraryW(L"libEGL.dll");
+    auto display=e ? (void*(*)(void*))GetProcAddressW(e,L"eglGetDisplay") : 0;
+    auto start=e ? (U(*)(void*,int*,int*))GetProcAddressW(e,L"eglInitialize") : 0;
+    if(display && start) start(display(0),0,0);
+    if(!plane::lookUp()) return false;
+    motion.takes.put(1);
+    bool good=true;
+    while(good && !finished) {
+        if(!motion.ready.get()) {
+            if(plane::open_ && (int)(GetTickCount()-lastAt.get())>(int)Quiet) { ihu_log(L"[dim] phone not heard, display given back"); good=plane::close(); }
+            else good=plane::stay();
+            Sleep(4);
+            continue;
+        }
+        good=plane::draw(motion.pixels,motion.vw,motion.vh,Top,Lines);
+        motion.ready.put(0);
+        if(good) { ++drawn; own=1; }
+    }
+    motion.takes.put(0);
+    own=good;
+    for(int i=0;i<20 && !plane::close();i++) Sleep(100);
+    return good;
+}
 static DWORD run(void*) {
     ihu_log(L"[dim] starts");
-    // A beat that is missed belongs to the other map.
-    if(auto set=(BOOL(*)(HANDLE,int))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"CeSetThreadPriority")) set((HANDLE)(size_t)0x41,230);     // 0x41: this thread
-    code=draw();
-    ihu_log(L"[dim] end, code %u",code);
+    auto set=(BOOL(*)(HANDLE,int))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"CeSetThreadPriority");
+    if(set) set((HANDLE)(size_t)0x41,245);                // 0x41: this thread
+    if(!drawOwn() && !plane::ours && !finished) {
+        ihu_log(L"[dim] not in memory of our own: together with the navigation, as before");
+        // A beat that is missed belongs to the other map.
+        if(set) set((HANDLE)(size_t)0x41,230);
+        code=draw();
+    }
+    ihu_log(L"[dim] end, code %u, frames %u",code,drawn);
     motion.takes.put(0);
     finished=2;
     return code;

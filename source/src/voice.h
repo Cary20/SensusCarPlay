@@ -63,7 +63,7 @@ static void scan() {
     }
 }
 // ---- mixing
-struct Play { unsigned turn,pos,in,came; bool on; };
+struct Play { unsigned turn,pos,in,came; bool on,trimmed; };
 static Play plays[2];
 static int level=256;
 static unsigned waiting(int i) { Sound &s=area->sound[i]; return (__atomic_load_n(&s.in,__ATOMIC_ACQUIRE)-s.out)/(s.channels ? s.channels : 1); }
@@ -71,13 +71,15 @@ static void drop(int i) { Sound &s=area->sound[i]; __atomic_store_n(&s.out,__ato
 // Adds a stream to the mix, brought to the output's rate. It starts with 80 ms in hand, and again after a gap.
 static bool add(int i,int *mix,unsigned rate,int loud) {
     Sound &s=area->sound[i]; Play &p=plays[i];
-    if(p.turn!=s.turn) { p.turn=s.turn; p.on=false; p.pos=0; }
+    if(p.turn!=s.turn) { p.turn=s.turn; p.on=p.trimmed=false; p.pos=0; }
     const unsigned c=s.channels,from=s.rate;
     unsigned have=waiting(i);
     if(p.in!=s.in) { p.in=s.in; p.came=GetTickCount(); }
     // The last sample waits for a next one; it is not something to play.
     if(!c || c>2 || from<8000 || from>48000 || have<2) { p.on=false; return false; }
     if(!p.on) { if(have<from*8/100 && s.on && GetTickCount()-p.came<100) return false; p.on=true; p.pos=0; }
+    // What has piled up in a call while the outputs were asked for would delay all of it.
+    if(s.call && !p.pos && !p.trimmed) { p.trimmed=true; if(have>from/5) { const unsigned cut=have-from/10; s.out+=cut*c; have-=cut; } }
     // The phone's clock runs faster, or something held us up. Speech is never cut.
     if(s.kind==1 && have>from/2) { const unsigned cut=have-from*15/100; s.out+=cut*c; have-=cut; ++area->cuts; }
     const unsigned step=(from<<16)/rate;
