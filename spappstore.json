@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "SensusCarPlay",
+  "apps": [
+    {
+      "id": "0x000000E9",
+      "name": "SensusCarPlay",
+      "version": "0.1.0-alpha",
+      "versionCode": 1,
+      "summary": "Checks whether an own CarPlay receiver is possible. Shows no CarPlay yet.",
+      "author": "SensusPlay",
+      "url": "packages/0x000000E9-0.1.0-alpha.zip",
+      "size": 35181,
+      "sha256": "5524c40882ae19f3a022c4f0cae763a43a68c664657f4c24c29274482bf0aeac",
+      "ihu": [
+        "3.2"
+      ]
+    }
+  ]
+}
