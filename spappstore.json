@@ -137,6 +137,20 @@
           ]
         }
       ]
+    },
+    {
+      "id": "0x000000EB",
+      "name": "SensusTube",
+      "version": "0.1.0-alpha",
+      "versionCode": 1,
+      "summary": "Test: films from the iPhone (AirPlay) on the car's screen, while parked. Based on LIVI.",
+      "author": "SensusPlay",
+      "url": "packages/0x000000EB-0.1.0-alpha.zip",
+      "size": 249594,
+      "sha256": "08db2d1527b7b62f4b8ccf4c03a5a0d6f8e1f4d676f3b282d36888403f83c419",
+      "ihu": [
+        "3.2"
+      ]
     }
   ]
 }

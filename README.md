@@ -4,6 +4,12 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## SensusTube 0.1.0-alpha • Filmy z iPhone'a (próba)
+
+Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże na ekranie auta film z iPhone'a, na przykład z YouTube, po kablu. **Ta wersja jeszcze nie odtwarza filmów.** Sprawdza, czy iPhone pokaże auto na liście AirPlay i jaki adres filmu przyśle. W aucie jeszcze jej nie sprawdzano, a testy rób tylko na postoju. Instrukcja i źródła: https://github.com/klusekP/SensusTube
+
+Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
+
 ## 0.14.0-alpha • Radio samo szuka iPhone'a
 
 Próba CarPlay bez kabla. Dotąd radio czekało, aż iPhone się odezwie. Teraz samo szuka go w hotspocie auta i wysyła mu prośbę o połączenie, tak jak LIVI. **Tej wersji w aucie jeszcze nie sprawdzano** i nie wiadomo, czy hotspot auta przepuści radio do telefonu. CarPlay po kablu działa tak jak w 0.13.0.
