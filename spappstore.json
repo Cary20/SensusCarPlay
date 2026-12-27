@@ -5,17 +5,27 @@
     {
       "id": "0x000000E9",
       "name": "SensusCarPlay",
-      "version": "0.12.0-alpha",
-      "versionCode": 20,
+      "version": "0.12.1-alpha",
+      "versionCode": 21,
       "summary": "Test of an own CarPlay receiver with a second screen. Based on LIVI.",
       "author": "SensusPlay",
-      "url": "packages/0x000000E9-0.12.0-alpha.zip",
-      "size": 263836,
-      "sha256": "6acf0a3779808f8e43b62c64359241a417d0bcc198640cffae84f279c45ce1e5",
+      "url": "packages/0x000000E9-0.12.1-alpha.zip",
+      "size": 264139,
+      "sha256": "efa8b630189932e335abe3b5121b042ebf0bbf65cde92cec2468602f0086ddac",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.12.0-alpha",
+          "versionCode": 20,
+          "url": "packages/0x000000E9-0.12.0-alpha.zip",
+          "size": 263836,
+          "sha256": "6acf0a3779808f8e43b62c64359241a417d0bcc198640cffae84f279c45ce1e5",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.11.1-alpha",
           "versionCode": 19,
@@ -125,17 +135,21 @@
           "ihu": [
             "3.2"
           ]
-        },
-        {
-          "version": "0.4.1-alpha",
-          "versionCode": 8,
-          "url": "packages/0x000000E9-0.4.1-alpha.zip",
-          "size": 232063,
-          "sha256": "5b255339e41e61fb8173e56d43c39c986a29ab6aa7838a089ca65aea3963e961",
-          "ihu": [
-            "3.2"
-          ]
         }
+      ]
+    },
+    {
+      "id": "0x000000EA",
+      "name": "SensusCarPlay Tile",
+      "version": "0.1.0-alpha",
+      "versionCode": 1,
+      "summary": "A second tile that opens SensusCarPlay, in the place for other apps. Needs SensusCarPlay.",
+      "author": "SensusPlay",
+      "url": "packages/0x000000EA-0.1.0-alpha.zip",
+      "size": 43846,
+      "sha256": "66355e2eb7805a175e0f652240f5703d5480324c20b2087e3d55ba29b4e102a6",
+      "ihu": [
+        "3.2"
       ]
     }
   ]

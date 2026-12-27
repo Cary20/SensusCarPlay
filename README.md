@@ -4,6 +4,15 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.12.1-alpha i SensusCarPlay Tile 0.1.0-alpha • Drugi kafelek na dole
+
+Dźwięk po ponownym połączeniu i przyciski **działają w aucie** od wersji 0.12.0. Aplikacja musi być do tego zgłoszona jako multimedialna, dlatego jej miejsce jest w mediach.
+
+- **SensusCarPlay Tile** to osobna, mała aplikacja w tym samym repozytorium. Zajmuje dolny kafelek i po dotknięciu otwiera SensusCarPlay. Wymaga zainstalowanej aplikacji SensusCarPlay. **W aucie jeszcze nie sprawdzano.**
+- **Save to USB** zapisuje także dziennik drugiego kafelka.
+
+Sposób otwierania aplikacji pochodzi z SPAppstore (aaayd).
+
 ## 0.12.0-alpha • Dźwięk po ponownym połączeniu i przyciski
 
 Dotyczy CarPlay po kablu. **Tej wersji w aucie jeszcze nie sprawdzano.**
