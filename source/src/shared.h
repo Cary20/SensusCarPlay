@@ -4,10 +4,16 @@
 #include "status.h"
 #include "queue.h"
 namespace shared {
+// Sound on its way: one side puts, the other takes. turn goes up with every new stream.
+struct Sound { enum : unsigned { Size=1u<<16 }; unsigned turn,on,kind,rate,channels,in,out; short data[Size]; };    // kind: 1 music, 2 speech, 3 other
 struct Area {
+    enum : unsigned { MicSize=1u<<14 };
     unsigned queue[6]; unsigned char ring[projection::Queue::Capacity];      // as queue.h reads it
     unsigned stop,wantMain,fingers,finger[64];           // fingers: how many were put; x | y<<10 | down<<20
     check::Status status;
+    Sound sound[2];                                      // the main one, and directions
+    unsigned soundReady,soundError,taken,gaps,cuts;      // taken: how often another source took the car's sound away
+    unsigned micRate,micIn,micOut; short mic[MicSize];   // micRate: 0, the phone does not listen
 };
 static Area *area;
 #ifndef TEST
@@ -17,7 +23,7 @@ static bool open() {
     auto create=lib ? (HANDLE(*)(HANDLE,void*,DWORD,DWORD,DWORD,const wchar_t*))GetProcAddressW(lib,L"CreateFileMappingW") : 0;
     auto map=lib ? (void*(*)(HANDLE,DWORD,DWORD,DWORD,DWORD))GetProcAddressW(lib,L"MapViewOfFile") : 0;
     if(!create || !map) return false;
-    HANDLE h=create(INVALID_HANDLE_VALUE,0,4,0,sizeof(Area),L"SensusCarPlayArea3");
+    HANDLE h=create(INVALID_HANDLE_VALUE,0,4,0,sizeof(Area),L"SensusCarPlayArea4");
     if(h && h!=INVALID_HANDLE_VALUE) area=(Area*)map(h,6,0,0,sizeof(Area));
     if(!area) ihu_log(L"[shared] no memory, error %u",GetLastError());
     return area!=0;

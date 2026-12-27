@@ -1,5 +1,6 @@
 #pragma once
-// Copies the report to the first stick. 1 done, 2 no stick, 3 failed.
+// Copies the report to the first stick that takes files: a phone in the other socket may
+// be in the list as well. 1 done, 2 no stick, 3 failed.
 namespace stick {
 static bool copy(const wchar_t *from,const wchar_t *to) {
     static unsigned char block[16384];
@@ -13,20 +14,30 @@ static bool copy(const wchar_t *from,const wchar_t *to) {
     CloseHandle(in);
     return ok;
 }
+static wchar_t folder[300];
 static unsigned run(const wchar_t *base) {
     WIN32_FIND_DATAW entry;
-    wchar_t folder[300]={},from[320],to[340];
+    folder[0]=0;
+    wchar_t from[320],to[340];
     HANDLE h=FindFirstFileW(L"\\UH*",&entry);
     if(h==INVALID_HANDLE_VALUE) return 2;
     do {
         const wchar_t *s=entry.cFileName+2;
         bool good=(entry.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) && *s;
         for(;*s;s++) good&=*s>='0' && *s<='9';
-        if(good) wsprintfW(folder,L"\\%s\\SensusCarPlay",entry.cFileName);
+        if(!good) continue;
+        wsprintfW(folder,L"\\%s\\SensusCarPlay",entry.cFileName);
+        CreateDirectoryW(folder,0);
+        wsprintfW(to,L"%s\\proba.tmp",folder);
+        HANDLE out=CreateFileW(to,GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+        DWORD put=0;
+        const bool takes=out!=INVALID_HANDLE_VALUE && WriteFile(out,L"SensusCarPlay",26,&put,0) && put==26 && FlushFileBuffers(out);
+        if(out!=INVALID_HANDLE_VALUE) { CloseHandle(out); DeleteFileW(to); }
+        ihu_log(L"[stick] %s: %s",entry.cFileName,takes ? L"takes files" : L"takes none");
+        if(!takes) folder[0]=0;
     } while(!folder[0] && FindNextFileW(h,&entry));
     FindClose(h);
     if(!folder[0]) return 2;
-    CreateDirectoryW(folder,0);
     const wchar_t *names[]={L"odbiornik.txt",L"view.log"};
     unsigned good=0;
     for(const wchar_t *name:names) { wsprintfW(from,L"%sdata\\%s",base,name); wsprintfW(to,L"%s\\%s",folder,name); if(copy(from,to)) ++good; }

@@ -17,6 +17,7 @@ static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000E7
 #include "paint.h"
 #include "input.h"
 #include "export.h"
+#include "voice.h"
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 
 static struct {
@@ -134,7 +135,7 @@ public:
       {"ms",seen.ms},{"step",seen.step},{"problem",seen.problem},{"wall",seen.wall},{"shownToPhone",seen.shown},{"phone",seen.phone},{"asked",seen.asked},
       {"joined",seen.joined},{"paired",seen.paired},{"verified",seen.verified},{"chip",seen.chip},{"session",seen.session},{"offers",seen.offers},{"live",seen.live},
       {"mainPictures",seen.main},{"mainWidth",seen.mainWidth},{"mainHeight",seen.mainHeight},{"mapPictures",seen.map},{"mapWidth",seen.mapWidth},{"mapHeight",seen.mapHeight},
-      {"exported",seen.exported},{"now",seen.now},{"mapDecoder",seen.decoder},{"mapDrawn",seen.drawn},{"mapDisplay",seen.display}};
+      {"exported",seen.exported},{"now",seen.now},{"mapDecoder",seen.decoder},{"mapDrawn",seen.drawn},{"mapDisplay",seen.display},{"soundKind",seen.soundKind},{"sounded",seen.sounded},{"saving",seen.saving}};
     for(auto &v:all) set(v.name,(int)v.value);
   }
   void readStatus() {
@@ -151,7 +152,7 @@ public:
   }
   // The picture of the middle screen: on as long as there is somebody to see it.
   void watch() {
-    const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    const bool on=shared::area && running==1 && shown && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
     if(on!=(watching.get()!=0)) { watching.put(on); hw::motion.takes.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
@@ -176,7 +177,7 @@ public:
   }
   void begin() {
     set("nativeHost",1);
-    if(shared::open()) startDecoder();
+    if(shared::open()) { startDecoder(); voice::begin(); }
     readStatus();
     if(!sysui) return;
     look();
@@ -238,7 +239,9 @@ private:
         set("placeHeight", place.h);
         set("banner", banner);
         set("full", l.state == FULL);
-        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, place.w, place.h };
+        // In the tile the whole picture stands on the left, smaller. main.qml does the same sum.
+        const int wide = l.state == FULL ? place.w : place.h*748/856;
+        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, wide, place.h };
       }
     }
     if (visible == shown) return;
@@ -323,7 +326,9 @@ extern "C" int ihu_main(void)
   wsprintfW(path, L"%sdata", g_base);
   CreateDirectoryW(path, 0);
   wsprintfW(path, L"%sdata\\view.log", g_base);
-  DeleteFileW(path);
+  // A few runs in one file: the radio ends the app and starts it again as it likes.
+  HANDLE old = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (old != INVALID_HANDLE_VALUE) { const DWORD size = GetFileSize(old, 0); CloseHandle(old); if (size > 150000) DeleteFileW(path); }
   ihu_log_to_file(path);
   ihu_log(L"[host] SensusCarPlay in %s, arguments: %s", g_dir, ihu_cmdline ? ihu_cmdline : L"");
   read_arguments();

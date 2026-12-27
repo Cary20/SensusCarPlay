@@ -2,7 +2,8 @@
 // A CarPlay session as the car's side: the control line (RTSP), the line of events, the
 // clock and the two screens. After LIVI (stack.rs and its parts, info.rs, hid.rs, timing.rs,
 // livi-screen-stream). The pictures of the main screen go to the app through shared.h, those
-// of the map to the decoder of this program. Sound is taken and thrown away.
+// of the map to the decoder of this program. Sound goes to the app the same way, and
+// the microphone comes from it.
 #include "sock.h"
 #include "plist.h"
 #include "pairing.h"
@@ -195,6 +196,14 @@ static Node *resource(unsigned id) {
     return r;
 }
 static void state(Node *to,unsigned id) { Node *s=w.add(to,w.dict()); w.set(s,"appStateID",id); if(id==1) w.set(s,"speechMode",w.minusOne()); else w.set(s,"state",w.truth(false)); }
+static void format(Node *to,unsigned type,const char *name,unsigned out,unsigned in) {
+    Node *f=w.add(to,w.dict());
+    w.set(f,"type",type); w.set(f,"audioType",name); w.set(f,"audioOutputFormats",out); if(in) w.set(f,"audioInputFormats",in);
+}
+static void latency(Node *to,unsigned type,const char *name) {
+    Node *l=w.add(to,w.dict());
+    w.set(l,"type",type); w.set(l,"inputLatencyMicros",0u); w.set(l,"outputLatencyMicros",0u); if(name) w.set(l,"audioType",name);
+}
 static Node *area(unsigned x,unsigned y,unsigned wide,unsigned high) {
     Node *a=w.dict();
     w.set(a,"widthPixels",wide); w.set(a,"heightPixels",high); w.set(a,"originXPixels",x); w.set(a,"originYPixels",y);
@@ -232,8 +241,7 @@ static void device(Node *to,const char *id,const char *name,const u8 *d,unsigned
 static char macText[18];
 static void makeMac() { const char *h="0123456789ABCDEF"; for(int i=0;i<6;i++) { macText[3*i]=h[pairing::me.mac[i]>>4]; macText[3*i+1]=h[pairing::me.mac[i]&15]; macText[3*i+2]=i<5?':':0; } }
 static const char Name[]="SensusCarPlay",Version[]="950.7.1";
-// Without sound: the phone keeps it, for its own speaker or the car's Bluetooth.
-static const Big Features=0x6140000180ull;
+static const Big Features=0x6144540380ull;
 static unsigned info() {
     w.clear();
     Node *r=w.dict();
@@ -252,6 +260,15 @@ static unsigned info() {
     w.set(e,"permanentEntity",1u); w.set(e,"resourceID",2u);
     a=w.set(m,"appStates",w.array());
     state(a,2); state(a,1); state(a,3);
+    a=w.set(r,"audioLatencies",w.array());
+    const char *names[]={0,"default","media","telephony","speechRecognition","alert"};
+    for(const char *n:names) latency(a,100,n);
+    latency(a,101,0); latency(a,101,"default");
+    // Plain samples only: nothing here unpacks AAC or Opus.
+    a=w.set(r,"audioFormats",w.array());
+    const unsigned pcm=0xffc,mono=0x554;
+    format(a,100,"compatibility",pcm,mono); format(a,101,"compatibility",pcm,0); format(a,100,"default",pcm,mono); format(a,100,"alert",pcm,0);
+    format(a,100,"media",0x800,0); format(a,100,"telephony",mono,mono); format(a,100,"speechRecognition",mono,mono); format(a,101,"default",pcm,0);
     a=w.set(r,"extendedFeatures",w.array());
     w.add(a,w.text("vocoderInfo")); w.add(a,w.text("enhancedRequestCarUI"));
     a=w.set(r,"displays",w.array());
@@ -345,7 +362,15 @@ static bool finger(unsigned v) {
     t.add("POST /command RTSP/1.0\r\nContent-Type: "); t.add(ListType); t.add("\r\nContent-Length: "); t.add(n); t.add("\r\nCSeq: "); t.add(++events.cseq); t.add("\r\n\r\n");
     return n && send(events.line,events.c,t,message,n);
 }
-static unsigned fingersDone;
+// The car's sound belongs to another source now, the radio for example: the phone pauses.
+static void takeSound() {
+    w.clear();
+    Node *p=w.dict(),*o=w.add(w.set(p,"resources",w.array()),w.dict());
+    w.set(o,"resourceID",2u); w.set(o,"transferType",1u); w.set(o,"transferPriority",500u);
+    w.set(o,"takeConstraint",100u); w.set(o,"borrowConstraint",100u); w.set(o,"unborrowConstraint",100u);
+    ihu_log(L"[events] the phone is told to pause: %u",command("changeModes",p));
+}
+static unsigned takenSeen,fingersDone;
 static void fingers() {
     const unsigned to=__atomic_load_n(&shared::area->fingers,__ATOMIC_ACQUIRE);
     if(to-fingersDone>64) fingersDone=to-64;
@@ -380,8 +405,48 @@ static void onEvents() {
     if(e<0) endEvents();
 }
 static void wide(wchar_t *to,const char *s,unsigned n) { unsigned i=0; for(;i<n && i<39;i++) to[i]=s[i]>32 && s[i]<127 ? (wchar_t)s[i] : L'?'; to[i]=0; }
-struct Sounds { unsigned type,rate; };
-static Sounds sounds[3];
+struct Sounds {
+    unsigned type,rate,first,at,seq,micSeq,micStamp; bool begun; u8 key[32],micKey[32]; unsigned long long micCount; Address mic; Big id;
+    shared::Sound *to;
+    void end() { if(type && to) __atomic_store_n(&to->on,0u,__ATOMIC_RELEASE); if(this==list && shared::area) shared::area->micRate=0; type=0; }
+    static Sounds list[2];
+    // RTP: 12 bytes of head, the samples, 16 bytes of proof, 8 of counter
+    void packet(u8 *b,unsigned n) {
+        if(!type || n<12+24+2) return;
+        const unsigned k=n-36;
+        if(!cr_open(key,b+n-8,b+4,8,b+12,k,b+12+k)) { if(!status->broken++) ihu_log(L"[sound] a packet cannot be opened"); return; }
+        const unsigned now=(unsigned)b[2]<<8|b[3],stamp=(unsigned)b[4]<<24|b[5]<<16|b[6]<<8|b[7],size=k/2;
+        if(!begun) { begun=true; first=stamp; at=GetTickCount(); seq=now; ihu_log(L"[sound] the first packet: %u samples",size); }
+        const unsigned gap=(now-seq)&0xffff;
+        if(gap>=0x8000) return;                           // late
+        seq=now+1;
+        ++status->sounded;
+        unsigned in=to->in;
+        const unsigned room=shared::Sound::Size-(in-__atomic_load_n(&to->out,__ATOMIC_ACQUIRE)),lost=gap<16 ? gap*size : 0;
+        if(size+lost>room) return;
+        for(unsigned i=0;i<lost;i++) to->data[in++%shared::Sound::Size]=0;
+        for(unsigned i=0;i<size;i++) to->data[in++%shared::Sound::Size]=(short)(b[12+2*i]<<8|b[13+2*i]);
+        __atomic_store_n(&to->in,in,__ATOMIC_RELEASE);
+    }
+    void speak(S from) {
+        auto &a=*shared::area;
+        if(!type || !a.micRate) return;
+        const unsigned size=a.micRate/50;
+        while(__atomic_load_n(&a.micIn,__ATOMIC_ACQUIRE)-a.micOut>=size) {
+            static u8 b[12+1920+24];
+            memset(b,0,12);
+            b[0]=0x80; b[1]=(u8)type; b[2]=(u8)(micSeq>>8); b[3]=(u8)micSeq; b[4]=(u8)(micStamp>>24); b[5]=(u8)(micStamp>>16); b[6]=(u8)(micStamp>>8); b[7]=(u8)micStamp;
+            for(unsigned i=0;i<size;i++) { const short v=a.mic[(a.micOut+i)%shared::Area::MicSize]; b[12+2*i]=(u8)(v>>8); b[13+2*i]=(u8)v; }
+            const unsigned k=2*size;
+            pairing::counter(b+12+k+16,micCount);
+            cr_seal(micKey,b+12+k+16,b+4,8,b+12,k,b+12+k);
+            sock::sendTo(from,b,12+k+24,mic);
+            ++micSeq; micStamp+=size; ++micCount; a.micOut+=size;
+        }
+    }
+};
+Sounds Sounds::list[2];
+static Sounds (&sounds)[2]=Sounds::list;
 struct Line {
     S line; Address from; pairing::Cipher c; pairing::Setup setup; pairing::Verify verify;
     u8 box[32768],plain[1<<17]; unsigned n,pn,heardAt; bool good;
@@ -398,7 +463,8 @@ static void endSession() {
     owner=0;
     status->now=0;
     screen[0].end(); screen[1].end(); endEvents();
-    memset(sounds,0,sizeof sounds);
+    for(Sounds &s:sounds) s.end();
+    status->soundKind=0;
     clock_.phone=Address{}; mapAsked=mapTries=0;
 }
 void Line::end() { if(owner==this) { endSession(); ++status->ended; } sock::close(line); line=None; n=pn=0; c.on=false; good=false; verify.open=setup.open=false; }
@@ -431,14 +497,37 @@ bool Line::session(const Request &r) {
                 screen[map].begin(verify.shared,id);
                 Node *o=w.add(all,w.dict());
                 w.set(o,"type",type); w.set(o,"dataPort",port[Screen+map]);
-            } else if(type>=100 && type<=102) {
+            } else if(type==100 || type==101) {
                 const unsigned f=p.small(p.get(s,"audioFormat")),k=type-100;
-                sounds[k].type=type;
-                sounds[k].rate=f&0x7080c000 ? 48000 : f&0x400c00 ? 44100 : f&0xc ? 8000 : f&0x30 ? 16000 : f&0xc0 ? 24000 : f&0x300 ? 32000 : 48000;
-                Node *o=w.add(all,w.dict());
-                w.set(o,"type",type); w.set(o,"dataPort",port[Sound+2*k]); w.set(o,"controlPort",port[Sound+2*k+1]);
-                Big v=0; p.number(connection,v);
-                w.set(o,"streamConnectionID",w.number(v));
+                Sounds &o=sounds[k];
+                o.end();
+                static const unsigned rates[]={8000,16000,24000,32000,44100};
+                unsigned bit=0;
+                for(unsigned i=0;i<10;i++) if(f>>(i+2)&1) bit=i+1;
+                shared::Sound &to=shared::area->sound[k];
+                char kind[24]={}; wchar_t wk[40];
+                p.text(p.get(s,"audioType"),kind,sizeof kind);
+                wide(wk,kind,plist::length(kind));
+                const bool music=!memcmp(kind,"media",6),speech=!memcmp(kind,"tele",4) || !memcmp(kind,"spee",4);
+                o.type=type; o.rate=bit ? rates[(bit-1)/2] : 44100; o.to=&to; o.begun=false; o.id=0;
+                p.number(connection,o.id);
+                char salt[64]="DataStream-Salt"; unsigned at=15;
+                for(const char *c=id;*c && at<63;) salt[at++]=*c++;
+                salt[at]=0;
+                pairing::derive(o.key,verify.shared,32,salt,"DataStream-Output-Encryption-Key");
+                to.rate=o.rate; to.channels=bit && bit&1 ? 1 : 2; to.kind=music ? 1 : speech ? 2 : 3;
+                to.on=1; __atomic_store_n(&to.turn,to.turn+1,__ATOMIC_RELEASE);
+                if(!k) status->soundKind=to.kind;
+                const unsigned mic=p.small(p.get(s,"dataPort"));
+                ihu_log(L"[sound] stream %u, %s, format %x: %u Hz, %u channels, microphone %u",type,wk,f,o.rate,to.channels,!k && mic && !music);
+                if(!k && mic && mic<65536 && !music) {
+                    pairing::derive(o.micKey,verify.shared,32,salt,"DataStream-Input-Encryption-Key");
+                    o.mic=from; sock::setPort(o.mic,mic); o.micSeq=o.micStamp=0; o.micCount=0;
+                    shared::area->micOut=shared::area->micIn; shared::area->micRate=o.rate;
+                }
+                Node *n=w.add(all,w.dict());
+                w.set(n,"type",type); w.set(n,"dataPort",port[Sound+2*k]); w.set(n,"controlPort",port[Sound+2*k+1]);
+                w.set(n,"streamConnectionID",w.number(o.id));
             } else ihu_log(L"[session] stream %u is not known here",type);
         }
         return list(r,out);
@@ -488,7 +577,7 @@ bool Line::handle(const Request &r) {
             const unsigned type=p.small(p.get(p.item(streams,i),"type"));
             ihu_log(L"[session] the phone ends stream %u",type);
             if(type==110 || type==111) screen[type-110].end();
-            else if(type>=100 && type<=102) sounds[type-100].type=0;
+            else if(type==100 || type==101) { sounds[type-100].end(); if(type==100) status->soundKind=0; }
         }
         if(!streams.at && owner==this) { endSession(); ++status->ended; }
         return answer(line,c,r,200,0,0,0);
@@ -520,7 +609,16 @@ bool Line::handle(const Request &r) {
         w.clear();
         Node *o=w.dict(),*all=w.set(o,"streams",w.array());
         bool any=false;
-        for(const Sounds &s:sounds) if(s.type) { any=true; Node *e=w.add(all,w.dict()); w.set(e,"type",s.type); w.set(e,"sampleRate",s.rate); }
+        for(const Sounds &s:sounds) if(s.type) {
+            any=true;
+            Node *e=w.add(all,w.dict());
+            w.set(e,"type",s.type); w.set(e,"sampleRate",s.rate);
+            if(!s.begun) continue;
+            // Which sample is heard now: ours are about 150 ms on their way to the loudspeaker.
+            const unsigned t=GetTickCount(),went=t-s.at>150 ? t-s.at-150 : 0;
+            w.set(e,"streamConnectionID",w.number(s.id)); w.set(e,"timestamp",w.number(session::now())); w.set(e,"timestampRawNs",w.number((Big)t*1000000u));
+            w.set(e,"sampleTime",s.first+went/1000*s.rate+went%1000*s.rate/1000);
+        }
         return any ? list(r,o) : answer(line,c,r,200,0,0,0);
     }
     if(ends(r.path,r.pathSize,"/command")) {
@@ -552,6 +650,7 @@ void Line::read() {
 static void begin(check::Status &s) {
     status=&s;
     for(Line &l:lines) l.line=None;
+    for(unsigned i=Sound;i<Doors;i++) sock::room(door[i]);
     for(Stream &t:screen) t.line=None;
     events.line=None;
     screen[0].pictures=&s.main; screen[0].w=&s.mainWidth; screen[0].h=&s.mainHeight;
@@ -571,9 +670,12 @@ static void step(unsigned ms) {
     if(events.line!=None && status->now && screen[0].wanted && !screen[1].count && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
     if(events.line!=None && status->now) {
         fingers();
+        const unsigned taken=__atomic_load_n(&shared::area->taken,__ATOMIC_ACQUIRE);
+        if(taken!=takenSeen) { takenSeen=taken; takeSound(); }
+        sounds[0].speak(door[Sound]);
         unsigned *want[2]={&shared::area->wantMain,&wantMap};
         for(unsigned i=0;i<2;i++) if(screen[i].line!=None && *want[i] && t-keyAt[i]>1000) { *want[i]=0; keyAt[i]=t; wholePicture(i?MapId:MainId); }
-    } else fingersDone=shared::area->fingers;
+    } else { fingersDone=shared::area->fingers; takenSeen=shared::area->taken; }
     // A cable that is pulled out says nothing. The phone answers for the clock every second.
     if(owner && t-heard>5000) { ihu_log(L"[session] the phone is silent"); owner->end(); }
     for(Line &l:lines) if(l.line!=None && &l!=owner && t-l.heardAt>30000) { ihu_log(L"[control] an idle line is closed"); l.end(); }
@@ -584,7 +686,13 @@ static void step(unsigned ms) {
     for(unsigned i=0;i<2;i++) if(ready[Doors+4+i] && screen[i].line==list[Doors+4+i]) screen[i].read();
     if(ready[Clock]) onTime();
     static u8 junk[2048];
-    for(unsigned i=Alive;i<Doors;i++) if(ready[i]) { Address a; if(sock::receiveFrom(door[i],junk,sizeof junk,a)>0 && i>=Sound) ++status->audio; }
+    for(unsigned i=Alive;i<Doors;i++) for(unsigned k=0;ready[i] && k<16;k++) {
+        Address a;
+        const int got=sock::receiveFrom(door[i],junk,sizeof junk,a);
+        if(got>0 && i>=Sound && i<Sound+4) { if(owner && !memcmp(a.b+8,owner->from.b+8,16)) { heard=GetTickCount(); ++status->audio; if(!((i-Sound)&1)) sounds[(i-Sound)/2].packet(junk,(unsigned)got); } }
+        // What else has come in the meantime, or the radio throws it away
+        if(sock::wait(&door[i],1,&ready[i],0)<=0) break;
+    }
     for(unsigned i=Control;i<=Map;i++) {
         if(!ready[i]) continue;
         Address from;

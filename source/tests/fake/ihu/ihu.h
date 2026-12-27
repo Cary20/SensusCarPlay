@@ -19,7 +19,7 @@ struct WIN32_FIND_DATAW { DWORD dwFileAttributes; wchar_t cFileName[260]; };
 DWORD GetLastError(); void SetLastError(DWORD); DWORD GetTickCount(); void Sleep(DWORD);
 HANDLE LoadLibraryW(const wchar_t*); void *GetProcAddressW(HANDLE,const wchar_t*); BOOL CloseHandle(HANDLE);
 HANDLE CreateFileW(const wchar_t*,DWORD,DWORD,void*,DWORD,DWORD,HANDLE); BOOL ReadFile(HANDLE,void*,DWORD,DWORD*,void*); BOOL WriteFile(HANDLE,const void*,DWORD,DWORD*,void*);
-BOOL FlushFileBuffers(HANDLE); BOOL DeleteFileW(const wchar_t*); BOOL CreateDirectoryW(const wchar_t*,void*);
+BOOL FlushFileBuffers(HANDLE); DWORD GetFileSize(HANDLE,DWORD*); BOOL DeleteFileW(const wchar_t*); BOOL CreateDirectoryW(const wchar_t*,void*);
 HANDLE FindFirstFileW(const wchar_t*,WIN32_FIND_DATAW*); BOOL FindNextFileW(HANDLE,WIN32_FIND_DATAW*); BOOL FindClose(HANDLE);
 DWORD WaitForSingleObject(HANDLE,DWORD); HANDLE CreateThread(void*,DWORD,DWORD(*)(void*),void*,DWORD,DWORD*); HANDLE CreateMutexW(void*,BOOL,const wchar_t*);
 DWORD GetModuleFileNameW(HANDLE,wchar_t*,DWORD);

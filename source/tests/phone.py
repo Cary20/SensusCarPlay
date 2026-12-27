@@ -136,7 +136,7 @@ try:
     l = Line(port); info = l.ask('GET', '/info', {'qualifier': ['txtAirPlay']}); auth(l); z = verify(l, car); info2 = l.ask('GET', '/info'); assert info == info2
     d = {x['type']: x for x in info['displays']}
     assert (d[110]['widthPixels'], d[110]['heightPixels'], d[111]['widthPixels'], d[111]['heightPixels']) == (748, 856, 640, 480) and d[111]['initialURL'].startswith('maps:')
-    assert info['features'] == 0x6140000180 and info['modes']['appStates'][1]['speechMode'] == -1.0 and 'audioFormats' not in info and 'audioLatencies' not in info and len(info['hidDevices'][0]['hidDescriptor']) == 109
+    assert info['features'] == 0x6144540380 and info['modes']['appStates'][1]['speechMode'] == -1.0 and len(info['audioFormats']) == 8 and all(x['type'] < 102 and x['audioOutputFormats'] < 0x1000 for x in info['audioFormats']) and len(info['hidDevices'][0]['hidDescriptor']) == 109
     l.ask('SETUP', 'rtsp://x/1', b'nope', 400); l.ask('SETUP', '/1', b'bplist00'+b'\xff'*60, 400)
     t = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); t.bind(('::1', 0)); t.settimeout(5)
     s = l.ask('SETUP', '/1', {'timingPort': t.getsockname()[1], 'features': ['viewAreas', 'altScreen'], 'name': 'Private Name', 'keepAliveLowPower': True}, pieces=11)
@@ -164,17 +164,33 @@ try:
     m = l.ask('SETUP', '/1', {'streams': [{'type': 111, 'streamConnectionID': 7}, {'type': 100, 'audioType': 'media', 'audioFormat': 0x800, 'streamConnectionID': 9}, {'type': 130}]})['streams']
     assert [x['type'] for x in m] == [111, 100] and m[1]['streamConnectionID'] == 9
     s2, n2 = stream(m[0]['dataPort'], z, 7, '640x480', spoil=True)
-    u = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); u.sendto(b'x'*200, ('::1', m[1]['dataPort'])); time.sleep(.5)
     assert l.ask('POST', '/feedback') == {'streams': [{'type': 100, 'sampleRate': 44100}]}
+    # Music: two channels, highest byte first. The third packet is lost, the fifth comes twice.
+    def sound(port, id, n, seq, value, count):
+        key = ChaCha20Poly1305(hkdf(z, f'DataStream-Salt{id}', 'DataStream-Output-Encryption-Key')); h = struct.pack('>BBHI4s', 128, 96, seq, 1000+n*count, b'ssrc')
+        body = struct.pack(f'>{count}h', *[value+i for i in range(count)]); c = struct.pack('<Q', n); u.sendto(h+key.encrypt(bytes(4)+c, body, h[4:])+c, ('::1', port))
+    u = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); u.bind(('::1', 0)); u.settimeout(5)
+    for n in (0, 1, 3, 4, 4): sound(m[1]['dataPort'], 9, n, (65534+n) & 65535, -300+1000*n, 704)
+    time.sleep(.4); f = l.ask('POST', '/feedback')['streams'][0]
+    assert f['streamConnectionID'] == 9 and f['sampleRate'] == 44100 and 1000 <= f['sampleTime'] < 60000 and f['timestamp'] % 2**64 > now, f
+    l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]})
+    # A call: one channel, and the microphone back to our port.
+    c = l.ask('SETUP', '/1', {'streams': [{'type': 100, 'audioType': 'telephony', 'audioFormat': 0x10, 'streamConnectionID': 77, 'dataPort': u.getsockname()[1]}]})['streams'][0]
+    sound(c['dataPort'], 77, 0, 5, 9000, 320); key = ChaCha20Poly1305(hkdf(z, 'DataStream-Salt77', 'DataStream-Input-Encryption-Key'))
+    for n in range(3):
+        b = u.recv(3000); assert b[0] == 128 and b[1] == 100 and struct.unpack('>HI', b[2:8]) == (n, n*320) and struct.unpack('<Q', b[-8:])[0] == n, b[:12]
+        assert struct.unpack('>320h', key.decrypt(bytes(4)+b[-8:], b[12:-8], b[4:12])) == tuple(range(n*320, n*320+320))
     l.ask('POST', '/command', {'type': 'modesChanged', 'params': {'long': 'y'*40000}}); l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]}); assert l.ask('POST', '/feedback') == b''
     l.ask('TEARDOWN', '/1', {}); l.s.close(); time.sleep(.3)
     # Somebody without the key gets nothing and stops nobody.
     b = Line(port); b.ask('GET', '/info'); b.s.close()
 finally:
-    open(work+'/data/stop', 'w').close(); out = prog.communicate(timeout=20)[0]; print(out)
+    time.sleep(.2); open(work+'/data/stop', 'w').close(); out = prog.communicate(timeout=20)[0]; print(out)
 assert prog.returncode == 0
 st = out.split('status ')[1]
-assert f'main {n1} 748x856 map {n2} 640x480 broken {n2} audio 1 ended 1' in st and 'paired 1 verified 1 chip 1 session 1 offers 1 live 1 events 1' in st, st
+assert f'main {n1} 748x856 map {n2} 640x480 broken {n2} audio 6 ended 1' in st and 'paired 1 verified 1 chip 1 session 1 offers 1 live 1 events 1' in st, st
+p = struct.unpack('<3520h', open(work+'/data/sound', 'rb').read()[:7040]); music = lambda n: tuple(-300+1000*n+i for i in range(704))
+assert p[:1408] == music(0)+music(1) and p[1408:2112] == (0,)*704 and p[2112:3520] == music(3)+music(4) and 'the phone is told to pause: 1' in out
 assert 'Private' not in out and my_id.decode() not in out
 for f, want in (('map', f'640,480,{n2}'), ('main', f'748,856,{n1}')):
     n = subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames,width,height', '-of', 'csv=p=0', work+f'/data/{f}.h264']).decode().strip()

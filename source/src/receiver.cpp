@@ -13,6 +13,7 @@ static unsigned begun;
 #include "decoder.h"
 #include "dim.h"
 #include "export.h"
+#include "programs.h"
 using namespace check;
 static Status status;
 static wchar_t base[260];
@@ -92,7 +93,7 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.3.0");
+    ihu_log(L"[receiver] SensusCarPlay 0.4.0");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     if(!shared::open()) status.problem=5;
     else { shared::clear(); shared::area->stop=shared::area->wantMain=0; shared::area->status=status; }
@@ -136,6 +137,12 @@ extern "C" int ihu_main(void) {
             status.session,status.offers,status.live,status.events,status.main,status.mainWidth,status.mainHeight,status.map,status.mapWidth,status.mapHeight,status.broken,status.audio);
     ihu_log(L"[receiver] map: decoded %u, decoder %x, drawn %u, display %u, dropped %u",status.decoded,status.decoder,status.drawn,status.display,session::flow.dropped);
     status.exported=stick::run(base);
+    if(status.exported==1 && shared::area && status.drawn) {
+        status.saving=1; shared::area->status=status;
+        programs::save(stick::folder,[]{ status.ms=GetTickCount()-begun; shared::area->status=status; });
+        status.saving=0;
+        stick::run(base);
+    }
     status.step=StepDone;
     if(shared::area) shared::area->status=status;
     return 0;

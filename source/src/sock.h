@@ -27,6 +27,7 @@ static int receive(S s,void *to,unsigned n) { return (int)::recv((int)s,to,n,0);
 static int put(S s,const void *p,unsigned n) { return (int)::send((int)s,p,n,0); }
 static int receiveFrom(S s,void *to,unsigned n,Address &a) { socklen_t k=28; return (int)::recvfrom((int)s,to,n,0,(sockaddr*)a.b,&k); }
 static void sendTo(S s,const void *p,unsigned n,const Address &a) { ::sendto((int)s,p,n,0,(const sockaddr*)a.b,28); }
+static void room(S s) { int n=65536; ::setsockopt((int)s,SOL_SOCKET,SO_RCVBUF,&n,4); }
 static void direct(S s) { int one=1; ::setsockopt((int)s,IPPROTO_TCP,TCP_NODELAY,&one,4); }
 // ready[i] is set for each socket that has something. 0: nothing came.
 static int wait(const S *list,unsigned count,unsigned char *ready,unsigned ms) {
@@ -80,6 +81,7 @@ static int receive(S s,void *to,unsigned n) { return api.recv((unsigned)s,to,(in
 static int put(S s,const void *p,unsigned n) { return api.send((unsigned)s,p,(int)n,0); }
 static int receiveFrom(S s,void *to,unsigned n,Address &a) { int k=28; return api.from((unsigned)s,to,(int)n,0,a.b,&k); }
 static void sendTo(S s,const void *p,unsigned n,const Address &a) { api.to((unsigned)s,p,(int)n,0,a.b,28); }
+static void room(S s) { const int n=65536; if(s!=None) api.option((unsigned)s,0xffff,0x1002,&n,4); }
 static void direct(S s) { const int one=1; api.option((unsigned)s,6,1,&one,4); }
 struct Set { unsigned count,s[64]; };
 static int wait(const S *list,unsigned count,unsigned char *ready,unsigned ms) {

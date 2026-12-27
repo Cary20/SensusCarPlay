@@ -2,7 +2,7 @@
 // What the receiver tells the app, through shared.h. The radio may close the app; the
 // receiver goes on.
 namespace check {
-enum : unsigned { Magic=0x33504353 };
+enum : unsigned { Magic=0x34504353 };
 enum Step { StepStart=1, StepWait, StepPhone, StepJoined, StepLive, StepDone };
 struct Status {
     unsigned magic,run,ms,step,
@@ -20,6 +20,8 @@ struct Status {
         audio,ended,exported,
         now,                // a session is on
         decoded,decoder,    // pictures of the map; 0x10000 | code: its decoder is given up
+        soundKind,sounded,  // what the phone plays (shared.h), packets of it
+        saving,             // files are being copied to the stick
         drawn,display;      // pictures on the driver display; its error
 };
 }

@@ -39,13 +39,16 @@ Item {
     property int mapDecoder: 0
     property int mapDrawn: 0
     property int mapDisplay: 0
+    property int soundKind: 0
+    property int sounded: 0
+    property int saving: 0
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
     property string guide: running===4 ? "Odbiornik nie wystartował." :
         running===3 ? "Odbiornik przerwał pracę. Zapisz raport na pendrive." :
         running===2 ? (problem ? "Odbiornik nie mógł zacząć." : live ? "Rozłączono." : joined ? "iPhone wszedł, ale nie skończył łączenia." : phone ? "iPhone jest, ale się nie połączył." : "Radio nie zobaczyło iPhone’a.")+(exported===1 ? " Raport jest na pendrive." : " Zapisz raport na pendrive.") :
-        running===1 ? (step<2 ? "Przygotowuję odbiornik. Jeszcze nie podłączaj iPhone’a." :
+        running===1 ? (saving ? "Zapisuję raport i pliki do analizy. Nie wyjmuj pendrive’a." : step<2 ? "Przygotowuję odbiornik. Jeszcze nie podłączaj iPhone’a." :
                        now ? (mainError ? "iPhone połączony, ale środkowy obraz nie działa. Zatrzymaj i zapisz raport." : "iPhone połączony.") :
                        live ? "iPhone się rozłączył. Podłącz go ponownie albo zatrzymaj odbiornik." :
                        joined ? "iPhone się łączy. Odblokuj go i zgódź się na CarPlay." :
@@ -62,7 +65,7 @@ Item {
         row("Połączenie z nami", joined, false, "jest", ""),
         row("Parowanie", verified===1, verified===2 || paired===2, "gotowe", "odrzucone"),
         row("Autoryzacja Apple", chip>0 && chip<65536, chip>=65536, "podpisane", "układ nie podpisał"),
-        row("Drugi ekran", offers===1, offers===2, "iPhone go obsługuje", "iPhone go nie zna"),
+        row("Dźwięk", sounded, false, soundKind===1 ? "muzyka" : soundKind===2 ? "rozmowa" : "odebrany", ""),
         row("Obraz na środek", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "błąd "+mainError),
         row("Mapa na zegarach", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "narysowana   •   "+mapDrawn, mapDisplay ? "błąd ekranu "+mapDisplay : "błąd dekodera "+(mapDecoder&65535))
     ]
@@ -80,7 +83,7 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.3.0"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.4.0"
         }
         Text {
             id: help
@@ -131,10 +134,11 @@ Item {
         // The host draws the phone's picture over this.
         Rectangle {
             objectName: "carplay"
-            anchors.fill: parent; visible: playing && full; color: "black"
-            Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Czekam na obraz z iPhone’a" }
+            anchors.fill: parent; visible: !!playing; color: "black"
+            Text { anchors.centerIn: finger; font.pixelSize: full ? 26 : 20; color: "#9db6c4"; text: "Czekam na obraz" }
             MouseArea {
-                anchors.fill: parent; preventStealing: true
+                id: finger
+                width: full ? parent.width : Math.floor(parent.height*748/856); height: parent.height; preventStealing: true
                 // One number: x, y, 1 the finger is down, 2 it moves
                 function tell(m,bits) {
                     var x=Math.max(0,Math.min(747,Math.floor(m.x*748/width))), y=Math.max(0,Math.min(855,Math.floor(m.y*856/height)));
@@ -146,6 +150,14 @@ Item {
                 onPositionChanged: { lastX=mouse.x; lastY=mouse.y; tell(mouse,3) }
                 onReleased: tell(mouse,0)
                 onCanceled: tell({x:lastX,y:lastY},0)
+            }
+            Rectangle {
+                objectName: "whole"
+                visible: !full
+                anchors.left: finger.right; anchors.right: parent.right; anchors.leftMargin: 24; anchors.rightMargin: 24
+                anchors.verticalCenter: parent.verticalCenter; height: 110; radius: 12; color: "#44dec4"
+                Text { anchors.centerIn: parent; font.pixelSize: 30; color: "#07131d"; text: "Pełny ekran" }
+                MouseArea { anchors.fill: parent; onClicked: root.wantsFullScreen() }
             }
         }
     }

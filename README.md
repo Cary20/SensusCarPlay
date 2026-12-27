@@ -1,8 +1,18 @@
 # SensusCarPlay
 
-Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.3.0 jest pierwszą, która pokazuje obraz, i nie była jeszcze sprawdzona w aucie. Dźwięku nie odtwarza.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Obraz na obu ekranach działa w aucie (0.3.0). Dźwięku i mikrofonu z 0.4.0 jeszcze w nim nie sprawdzono.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## 0.4.0-alpha • Dźwięk
+
+- **Dźwięk z głośników auta:** muzyka, nawigacja i rozmowy. Gdy wybierzesz radio, iPhone dostaje polecenie pauzy. Komunikaty nawigacji próbują wtedy grać na drugim wyjściu.
+- **Mikrofon auta** dla rozmów i Siri.
+- **Mały widok:** zamiast napisu pokazuje CarPlay na żywo, z dotykiem i przyciskiem **Pełny ekran**.
+- **Zegary:** fabryczna nawigacja (`Navi.exe`) rysuje w tym samym miejscu co my, stąd mruganie. Nasza mapa jest teraz rysowana z każdym odświeżeniem ekranu, co powinno je zmniejszyć, ale go nie usunie.
+- Po dotknięciu **Zatrzymaj** aplikacja kopiuje na Twój pendrive, obok raportu, `GraphicsLib.dll`, `Navi.exe` i biblioteki, którymi on rysuje, oraz zrzut jego pamięci (`Navi-pamiec.bin`), do ustalenia, jak zatrzymać tę drugą mapę. To pliki Volvo, a zrzut może zawierać Twoje położenie lub cele podróży: nie udostępniaj ich.
+
+Dźwięk działa, dopóki radio nie zamknie aplikacji. Kod dźwięku i mikrofonu powstał na podstawie SensusAndroidAutoPlus (aaayd, GPL-3.0).
 
 ## 0.3.0-alpha • Obraz
 

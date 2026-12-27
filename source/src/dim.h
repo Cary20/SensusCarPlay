@@ -6,7 +6,7 @@
 namespace dim {
 using U=unsigned;
 using hw::motion;
-enum : U { W=640, H=480, Quiet=3000, Again=250 };
+enum : U { W=640, H=480, Quiet=3000 };
 struct Surface { int w,h,zero; U shown,back,more[11]; };
 struct Window { int w,h; U first,second; int spare[8]; };       // EGL keeps its address
 static Window window;
@@ -107,7 +107,7 @@ static U draw() {
             }
             static const float corners[]={-1,-1,1,-1,-1,1,1,1};
             EnableVertexAttribArray(0); VertexAttribPointer(0,2,0x1406,0,0,corners);
-            U width=0,height=0,at_=0;
+            U width=0,height=0;
             bool on=false;
             motion.takes.put(1);
             while(!code && !finished) {
@@ -120,9 +120,9 @@ static U draw() {
                     ihu_log(L"[dim] phone not heard, display given back after %u frames",frames);
                     continue;
                 }
-                // A map that stands still is drawn again: the navigation uses the same place.
-                if(!fresh && !(on && now-at_>Again)) { Sleep(3); continue; }
-                at_=now;
+                // Navi.exe draws its own map into the same two buffers. Until it can be kept from
+                // that, ours is drawn with every beat of the display, so that its map lasts one at most.
+                if(!fresh && !on) { Sleep(3); continue; }
                 GetSurfaceInfo(0,1,&at);
                 if(on && at.shown==last) ++same;
                 last=at.shown;
@@ -140,13 +140,15 @@ static U draw() {
                 Viewport(0,0,W,H);
                 Scissor(0,(int)(H-Top-Lines),W,Lines); Enable(0xC11);
                 DrawArrays(5,0,4);
-                if(frames%30==0) Show(1);       // the navigation switches the plane off when it has no map
+                if(frames%60==0) Show(1);       // the navigation switches the plane off when it has no map
                 const bool ok=SwapBuffers(display,surface);
                 if(fresh) motion.ready.put(0);
                 if(!ok) { code=9; break; }
                 if(!on) ihu_log(L"[dim] map %u x %u on the driver display, GL error %u",width,height,glError());
                 on=true;
                 drawn=++frames;
+                // How often it got in between, for the report: it depends on what the display is set to.
+                if(frames%1800==0) ihu_log(L"[dim] %u frames, not seen %u, buffers %x %x",frames,same,at.shown,at.back);
             }
             motion.takes.put(0);
             Disable(0xC11);
