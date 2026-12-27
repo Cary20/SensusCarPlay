@@ -1,8 +1,12 @@
 # SensusCarPlay
 
-Próba zrobienia własnego odbiornika CarPlay dla Volvo Sensus IHU 3.2, z osobną mapą na zegary. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.2.0 łączy się z iPhone'em, ale nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Próba zrobienia własnego odbiornika CarPlay dla Volvo Sensus IHU 3.2, z osobną mapą na zegary. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.2.1 próbuje połączyć się z iPhone'em, ale nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## 0.2.1-alpha • Poprawiona zapora
+
+W 0.2.0 radio odrzuciło reguły, które miały wpuścić iPhone'a, a przyjęło blokadę, więc aplikacja odcięła samą siebie. Teraz każdy port ma własną regułę, a blokada włącza się tylko wtedy, gdy wpuszczanie działa. Raport podaje czas każdego kroku.
 
 ## 0.2.0-alpha • Połączenie
 
@@ -14,7 +18,7 @@ Aplikacja ogłasza własny odbiornik, wzywa iPhone'a, paruje się z nim, podpisu
 - Aplikacja nie zmienia plików ani ustawień radia. We własnym folderze trzyma klucz odbiornika i klucze sparowanych telefonów.
 - Na pendrive, do folderu `SensusCarPlay`, trafia raport `odbiornik.txt` i `mapa.h264`: do 2 MB obrazu mapy. **Mapa może pokazywać, gdzie jesteś.** Raport nie zawiera nazw, adresów ani kluczy.
 
-Wersji 0.2.0 nie sprawdzano jeszcze w aucie. Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
+Wersji 0.2.1 nie sprawdzano jeszcze w aucie. Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
 
 Licencja: GPL-3.0-or-later. Składniki: `NOTICE.txt`.
 

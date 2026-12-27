@@ -21,26 +21,31 @@ static Guid ours={0x3b0e8d52,0,0,{0xa3,0x7c,0x53,0x43,0x50,0x4c,0x00,0xe9}};
 static HANDLE engine;
 static DWORD (*addFilter)(HANDLE,const Filter*,void*,void*);
 static DWORD (*closeEngine)(HANDLE);
-// ports first..first+count-1, at our side or at the other
-static unsigned rule(const Guid &layer,unsigned protocol,bool local,unsigned first,unsigned count,bool allow) {
+static unsigned one(const Guid &layer,unsigned protocol,bool local,unsigned port,bool allow) {
     static const unsigned high[2]={~0u,~0u},low[2]={~0u,0x7fffffffu};
-    static Condition c[20];
+    static Condition c[2];
     static Filter f;
     unsigned id[2]={};
     memset(c,0,sizeof c); memset(&f,0,sizeof f);
     c[0].field=Protocol; c[0].value.type=1; c[0].value.u=protocol;
-    // Several conditions on one field: one of them is enough.
-    for(unsigned i=0;i<count;i++) { c[i+1].field=local?LocalPort:RemotePort; c[i+1].value.type=2; c[i+1].value.u=first+i; }
+    c[1].field=local?LocalPort:RemotePort; c[1].value.type=2; c[1].value.u=port;
     f.name=f.text=L"SensusCarPlay";
     f.flags=allow?8:0;                                   // a permit that no other rule takes back
     f.layer=layer; f.sublayer=ours;
     f.weight.type=4; f.weight.p=allow?high:low;
-    f.count=count+1; f.conditions=c;
+    f.count=2; f.conditions=c;
     f.action=allow?0x1002:0x1001;
-    const unsigned e=addFilter(engine,&f,0,id);
+    return addFilter(engine,&f,0,id);
+}
+// Ports first..first+count-1, at our side or at the other. A rule for each: the radio takes no
+// two conditions on one field (8032002a, seen in the car with 0.2.0).
+static unsigned rule(const Guid &layer,unsigned protocol,bool local,unsigned first,unsigned count,bool allow) {
+    unsigned e=0;
+    for(unsigned i=0;i<count;i++) { const unsigned now=one(layer,protocol,local,first+i,allow); if(!e) e=now; }
     ihu_log(L"[wall] %s, protocol %u, %s port %u to %u: %x",allow?L"let":L"stop",protocol,local?L"own":L"far",first,first+count-1,e);
     return e;
 }
+static bool lets;                                         // our own rules are in force: only then others may be stopped
 static unsigned open() {
     HANDLE d=LoadLibraryW(L"fwpuclnt.dll");
     DWORD (*start)(const wchar_t*,unsigned,void*,const Session*,HANDLE*)=0;

@@ -120,7 +120,7 @@ static DWORD run(void*) {
         if(stage==3) {
             stage=4;
             // The factory receiver may not call the phone to itself while we are at it.
-            if(stopped!=farPort && wall::engine) { stopped=farPort; wall::rule(wall::Out6,6,false,farPort,1,false); }
+            if(stopped!=farPort && wall::lets) { stopped=farPort; wall::rule(wall::Out6,6,false,farPort,1,false); }
             if((e=api.address(&ref[3],0,card,2,host,(void*)onAddress,0))) { ref[3]=0; ihu_log(L"[bonjour] address: %d",e); stage=3; Sleep(500); }
         }
         if(stage==5 && !joined && tries<40 && (!tries || GetTickCount()-asked>pause)) { ++tries; pause=ask() ? 8000 : 1500; asked=GetTickCount(); }

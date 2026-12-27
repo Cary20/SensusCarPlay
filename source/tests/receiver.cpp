@@ -1,5 +1,7 @@
 // The whole receiver against a pretended radio: Bonjour, firewall, chip, and a phone that calls back. Time runs ten times faster.
 #include "../src/receiver.cpp"
+#undef ihu_log
+static bool refuse; static int first0;
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <netinet/in.h>
@@ -55,17 +57,22 @@ static int d_so(void *r) { return 1000+(int)(size_t)r; } static void d_cl(void*)
 static int d_pr(void *r) { switch((size_t)r) { case 1: announced=true; finder::onAnnounce(0,0,0,0,0,0,0); break; case 2: seen=true; finder::onFound(0,2,10000007,0,"Private Phone","_carplay-ctrl._tcp.","local.",0); break; case 3: resolved=true; finder::onPort(0,0,10000007,0,"x","private.local.",htons((unsigned short)phonePort),0,0,0); break; default: { addressed=true; unsigned char a[28]={23}; a[23]=1; finder::onAddress(0,0,10000007,0,"x",a,1,0); } } return 0; }
 // ---- the firewall
 static std::vector<std::string> rules; static bool wallOpen; static wall::Guid layer;
-static DWORD f_open(const wchar_t*,unsigned a,void*,const wall::Session *s,HANDLE *h) { assert(a==10 && s->flags==1); *h=(HANDLE)9; wallOpen=true; return 0; } static DWORD f_close(HANDLE) { wallOpen=false; return 0; } static DWORD f_layer(HANDLE,const wall::Layer *l,void*) { layer=l->key; return 0; }
-static DWORD f_add(HANDLE,const wall::Filter *f,void*,void*) { assert(!memcmp(&f->sublayer,&layer,16)); std::string s=f->action==0x1002 && f->flags==8?"let ":f->action==0x1001 && !f->flags?"stop ":"?"; s+=!memcmp(&f->layer,&wall::In6,16)?"in6 ":!memcmp(&f->layer,&wall::In4,16)?"in4 ":"out6 "; assert(!memcmp(&f->conditions[0].field,&wall::Protocol,16)); s+=std::to_string(f->conditions[0].value.u)+(!memcmp(&f->conditions[1].field,&wall::LocalPort,16)?" own ":" far ")+std::to_string(f->conditions[1].value.u)+"+"+std::to_string(f->count-1); rules.push_back(s); return 0; }
+static DWORD f_open(const wchar_t*,unsigned a,void*,const wall::Session *s,HANDLE *h) { assert(a==10 && s->flags==1); *h=(HANDLE)9; wallOpen=true; first0=(int)session::port[0]; return 0; } static DWORD f_close(HANDLE) { wallOpen=false; return 0; } static DWORD f_layer(HANDLE,const wall::Layer *l,void*) { layer=l->key; return 0; }
+static DWORD f_add(HANDLE,const wall::Filter *f,void*,void*) { for(unsigned i=0;i<f->count;i++) for(unsigned k=0;k<i;k++) if(!memcmp(&f->conditions[i].field,&f->conditions[k].field,16)) return 0x8032002a; if(refuse && f->action==0x1002) return 5; assert(!memcmp(&f->sublayer,&layer,16)); std::string s=f->action==0x1002 && f->flags==8?"let ":f->action==0x1001 && !f->flags?"stop ":"?"; s+=!memcmp(&f->layer,&wall::In6,16)?"in6 ":!memcmp(&f->layer,&wall::In4,16)?"in4 ":"out6 "; assert(!memcmp(&f->conditions[0].field,&wall::Protocol,16)); s+=std::to_string(f->conditions[0].value.u)+(!memcmp(&f->conditions[1].field,&wall::LocalPort,16)?" own ":" far ")+std::to_string(f->conditions[1].value.u); rules.push_back(s); return 0; }
+static int w_state(unsigned,int,int,void*,int*);
 static BOOL rnd(DWORD n,BYTE *p) { arc4random_buf(p,n); return 1; }
 HANDLE LoadLibraryW(const wchar_t*) { return (HANDLE)1; }
-void *GetProcAddressW(HANDLE,const wchar_t *n) { static const std::map<std::wstring,void*> f={{L"DeviceIoControl",(void*)ctl},{L"CeGenRandom",(void*)rnd},{L"WSAStartup",(void*)w_start},{L"socket",(void*)w_open},{L"bind",(void*)w_bind},{L"listen",(void*)w_listen},{L"accept",(void*)w_accept},{L"connect",(void*)w_connect},{L"recv",(void*)w_recv},{L"send",(void*)w_send},{L"recvfrom",(void*)w_from},{L"sendto",(void*)w_to},{L"closesocket",(void*)w_close},{L"select",(void*)w_select},{L"ioctlsocket",(void*)w_control},{L"setsockopt",(void*)w_option},{L"WSAGetLastError",(void*)w_error},{L"DNSServiceRegister",(void*)d_an},{L"DNSServiceBrowse",(void*)d_br},{L"DNSServiceResolve",(void*)d_re},{L"DNSServiceGetAddrInfo",(void*)d_ad},{L"DNSServiceRefSockFD",(void*)d_so},{L"DNSServiceProcessResult",(void*)d_pr},{L"DNSServiceRefDeallocate",(void*)d_cl},{L"FwpmEngineOpen0",(void*)f_open},{L"FwpmEngineClose0",(void*)f_close},{L"FwpmSubLayerAdd0",(void*)f_layer},{L"FwpmFilterAdd0",(void*)f_add}}; auto i=f.find(n); assert(i!=f.end()); return i->second; }
-int main() {
+void *GetProcAddressW(HANDLE,const wchar_t *n) { static const std::map<std::wstring,void*> f={{L"DeviceIoControl",(void*)ctl},{L"CeGenRandom",(void*)rnd},{L"WSAStartup",(void*)w_start},{L"socket",(void*)w_open},{L"bind",(void*)w_bind},{L"listen",(void*)w_listen},{L"accept",(void*)w_accept},{L"connect",(void*)w_connect},{L"recv",(void*)w_recv},{L"send",(void*)w_send},{L"recvfrom",(void*)w_from},{L"sendto",(void*)w_to},{L"closesocket",(void*)w_close},{L"select",(void*)w_select},{L"ioctlsocket",(void*)w_control},{L"setsockopt",(void*)w_option},{L"WSAGetLastError",(void*)w_error},{L"getsockopt",(void*)w_state},{L"DNSServiceRegister",(void*)d_an},{L"DNSServiceBrowse",(void*)d_br},{L"DNSServiceResolve",(void*)d_re},{L"DNSServiceGetAddrInfo",(void*)d_ad},{L"DNSServiceRefSockFD",(void*)d_so},{L"DNSServiceProcessResult",(void*)d_pr},{L"DNSServiceRefDeallocate",(void*)d_cl},{L"FwpmEngineOpen0",(void*)f_open},{L"FwpmEngineClose0",(void*)f_close},{L"FwpmSubLayerAdd0",(void*)f_layer},{L"FwpmFilterAdd0",(void*)f_add}}; auto i=f.find(n); assert(i!=f.end()); return i->second; }
+static int w_state(unsigned s,int a,int b,void *v,int *n) { assert(a==0xffff && b==0x1007); socklen_t k=4; int r=getsockopt((int)s,SOL_SOCKET,SO_ERROR,v,&k); *n=4; return r; }
+int main(int c,char**) {
+    refuse=c>1;
     signal(SIGPIPE,SIG_IGN); certificate=Bytes(908,0x30); phoneDoor=socket(AF_INET6,SOCK_STREAM,0); sockaddr_in6 a={}; a.sin6_family=AF_INET6; a.sin6_addr=in6addr_loopback; assert(!bind(phoneDoor,(sockaddr*)&a,28) && !listen(phoneDoor,3)); socklen_t k=28; getsockname(phoneDoor,(sockaddr*)&a,&k); phonePort=ntohs(a.sin6_port);
     std::thread p(phoneThread); assert(!ihu_main()); p.join(); puts(said.c_str()); check::Status s; assert(check::load(L"\\HDD3\\Qt\\0x000000E9\\",s));
-    for(auto &r:rules) puts(r.c_str());
-    const std::string far=std::to_string(phonePort); assert(rules==(std::vector<std::string>{"let in6 6 own 52100+4","let in6 17 own 52104+8","let out6 17 own 52104+8","let out6 6 own 52280+16","stop in6 6 own 7000+1","stop in4 6 own 7000+1","stop out6 6 far "+far+"+1"}));
-    assert(s.step==check::StepDone && !s.problem && s.wall==1 && s.shown==1 && s.phone && s.asked==200 && s.joined==1 && s.chip==1 && s.ms>=180000 && s.exported==1 && !refs && !wallOpen && open_.empty());
+    
+    const std::string far=std::to_string(phonePort); std::vector<std::string> want; auto let=[&](const char *w,int first,int n) { for(int i=0;i<n;i++) want.push_back(w+std::to_string(first+i)); };
+    if(!refuse) { let("let in6 6 own ",first0,4); let("let in6 17 own ",first0+4,8); let("let out6 17 own ",first0+4,8); let("let out6 6 own ",52280,16); want.insert(want.end(),{"stop in6 6 own 7000","stop in4 6 own 7000","stop out6 6 far "+far}); }
+    assert(rules==want);
+    assert(s.step==check::StepDone && !s.problem && s.wall==(refuse?5u:1u) && s.shown==1 && s.phone && s.asked==200 && s.joined==1 && s.chip==1 && s.ms>=180000 && s.exported==1 && !refs && !wallOpen && open_.empty());
     assert(proof>1068 && signs==2 && asked.find("GET /ctrl-int/1/connect HTTP/1.1\r\nHost: private.local.\r\n")==0 && asked.find("AirPlay-Receiver-Device-ID: ")!=asked.npos);
     assert(disk[Data+L"identity.bin"].size()==sizeof(pairing::Me) && disk.count(L"\\UH1\\SensusCarPlay\\odbiornik.txt") && said.find("rivate")==said.npos && said.find("sums 1")!=said.npos); puts("OK"); fflush(stdout); _Exit(0);
 }

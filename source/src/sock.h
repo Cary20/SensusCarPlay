@@ -54,6 +54,7 @@ static struct {
     int (*control)(unsigned,long,unsigned*);
     int (*option)(unsigned,int,int,const void*,int);
     int (*error)();
+    int (*state)(unsigned,int,int,void*,int*);
 } api;
 static int fault() { return api.error ? api.error() : 0; }
 static bool start() {
@@ -63,7 +64,7 @@ static bool start() {
         {(void**)&api.startup,L"WSAStartup"},{(void**)&api.open,L"socket"},{(void**)&api.bind,L"bind"},{(void**)&api.listen,L"listen"},
         {(void**)&api.accept,L"accept"},{(void**)&api.connect,L"connect"},{(void**)&api.recv,L"recv"},{(void**)&api.send,L"send"},
         {(void**)&api.from,L"recvfrom"},{(void**)&api.to,L"sendto"},{(void**)&api.close,L"closesocket"},{(void**)&api.select,L"select"},
-        {(void**)&api.control,L"ioctlsocket"},{(void**)&api.option,L"setsockopt"},{(void**)&api.error,L"WSAGetLastError"}};
+        {(void**)&api.control,L"ioctlsocket"},{(void**)&api.option,L"setsockopt"},{(void**)&api.error,L"WSAGetLastError"},{(void**)&api.state,L"getsockopt"}};
     for(auto &f:want) if(!w || !(*f.to=GetProcAddressW(w,f.name))) { ihu_log(L"[net] ws2.dll has no %s",f.name); return false; }
     const int e=api.startup(0x0202,data);
     if(e) ihu_log(L"[net] sockets: %d",e);
@@ -104,7 +105,10 @@ static S connect(const Address &to,unsigned from,unsigned ms) {
         Set done={1,{(unsigned)s}},bad={1,{(unsigned)s}};
         const int t[2]={(int)(ms/1000),(int)(ms%1000*1000)};
         if(e!=10035) { ihu_log(L"[net] connect: %d",e); close(s); return None; }
-        if(api.select(0,0,&done,&bad,t)<=0 || !done.count) { ihu_log(L"[net] connect: no answer"); close(s); return None; }
+        const int n=api.select(0,0,&done,&bad,t);
+        int why=0,size=4;
+        if(n>0) api.state((unsigned)s,0xffff,0x1007,&why,&size);
+        if(n<=0 || !done.count || why) { ihu_log(L"[net] connect: %s %d",n>0?L"refused":L"no answer",why); close(s); return None; }
     }
     on=0;
     api.control((unsigned)s,(long)0x8004667e,&on);

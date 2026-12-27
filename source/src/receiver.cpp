@@ -3,6 +3,9 @@
 // no files or settings of the radio; its rules in the firewall end with it.
 // Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI), GPL-3.0-or-later.
 #include <ihu/ihu.h>
+static unsigned begun;
+// Every line of the report with its time in ms
+#define ihu_log(text,...) ihu_log(L"%u " text,GetTickCount()-begun,##__VA_ARGS__)
 #include "session.h"
 #include "chip.h"
 #include "wall.h"
@@ -56,6 +59,8 @@ static unsigned openWall() {
     add(wall::In6,17,true,first+session::Clock,session::Doors-session::Clock,true);
     add(wall::Out6,17,true,first+session::Clock,session::Doors-session::Clock,true);
     add(wall::Out6,6,true,finder::FirstPort,finder::Ports,true);
+    wall::lets=!e;
+    if(!wall::lets) return e;                             // or we would only shut ourselves out
     add(wall::In6,6,true,7000,1,false);
     add(wall::In4,6,true,7000,1,false);
     return e;
@@ -74,8 +79,8 @@ extern "C" int ihu_main(void) {
     path(file,base,L"odbiornik.txt");
     DeleteFileW(file);
     ihu_log_to_file(file);
-    ihu_log(L"[receiver] SensusCarPlay 0.2.0");
-    const unsigned begun=GetTickCount();
+    begun=GetTickCount();
+    ihu_log(L"[receiver] SensusCarPlay 0.2.1");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     save(base,status);
     if(!sock::start()) status.problem=1;
