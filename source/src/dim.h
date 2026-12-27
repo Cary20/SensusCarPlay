@@ -109,11 +109,14 @@ static U draw() {
             EnableVertexAttribArray(0); VertexAttribPointer(0,2,0x1406,0,0,corners);
             U width=0,height=0;
             bool on=false;
+            // The last to flip before the display's beat is seen, so ours is given late, just in
+            // time: a frame of the navigation in between has little time left to win.
+            U wait=0,most=12,steady=0,beat=GetTickCount(),missed=0,between=0,mine=0;
             motion.takes.put(1);
             while(!code && !finished) {
                 const bool fresh=motion.ready.get();
                 const U now=GetTickCount();
-                if(on && !fresh && now-lastAt.get()>Quiet) {
+                if(on && !fresh && (int)(now-lastAt.get())>(int)Quiet) {
                     on=false;
                     Disable(0xC11);
                     for(U k=0;k<3 && !code;k++) { Clear(0x4000); if(!SwapBuffers(display,surface)) code=9; }
@@ -141,14 +144,24 @@ static U draw() {
                 Scissor(0,(int)(H-Top-Lines),W,Lines); Enable(0xC11);
                 DrawArrays(5,0,4);
                 if(frames%60==0) Show(1);       // the navigation switches the plane off when it has no map
+                Finish();
+                if(on && wait) Sleep(wait);
+                GetSurfaceInfo(0,1,&at);
+                if(on && mine && at.shown!=mine) ++between;
                 const bool ok=SwapBuffers(display,surface);
+                GetSurfaceInfo(0,1,&at);
+                mine=at.shown;
+                const U took=GetTickCount()-beat;
+                beat+=took;
+                if(on && took>20) { ++missed; steady=0; most=wait>2 ? wait-1 : 1; wait=wait>2 ? wait-2 : 0; }
+                else if(++steady>=30) { steady=0; if(wait<most) ++wait; else if(most<12 && frames%600<30) ++most; }
                 if(fresh) motion.ready.put(0);
                 if(!ok) { code=9; break; }
                 if(!on) ihu_log(L"[dim] map %u x %u on the driver display, GL error %u",width,height,glError());
                 on=true;
                 drawn=++frames;
                 // How often it got in between, for the report: it depends on what the display is set to.
-                if(frames%1800==0) ihu_log(L"[dim] %u frames, not seen %u, buffers %x %x",frames,same,at.shown,at.back);
+                if(frames%1800==0) ihu_log(L"[dim] %u frames, not seen %u, another in between %u, late by %u ms, beats missed %u, buffers %x %x",frames,same,between,wait,missed,at.shown,at.back);
             }
             motion.takes.put(0);
             Disable(0xC11);

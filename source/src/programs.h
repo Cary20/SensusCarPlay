@@ -9,8 +9,7 @@ struct Module { DWORD size,module,process,globalUsage,processUsage; DWORD base,b
 static struct {
     HANDLE (*snapshot)(DWORD,DWORD); BOOL (*close)(HANDLE);
     BOOL (*processFirst)(HANDLE,void*); BOOL (*processNext)(HANDLE,void*); BOOL (*moduleFirst)(HANDLE,void*); BOOL (*moduleNext)(HANDLE,void*);
-    BOOL (*read)(DWORD,const void*,void*,DWORD,DWORD*);
-} tool;
+   } tool;
 static unsigned char block[65536+16];
 static const wchar_t *folder;
 static void (*tick)();
@@ -53,33 +52,49 @@ static void copy(const wchar_t *from,const wchar_t *name) {
     ihu_log(L"[programs] %s: %u of %u bytes copied",name,done,n);
 }
 static unsigned word(const unsigned char *p) { return p[0]|p[1]<<8|p[2]<<16|(unsigned)p[3]<<24; }
-// The program with its data, page by page. Pages that cannot be read become zeros.
-static void memory(DWORD id,DWORD base) {
+// A loaded part, page by page, as it stands in memory. Pages that cannot be read become zeros.
+static BOOL (*readOf)(HANDLE,const void*,void*,DWORD,DWORD*);
+static bool memory(HANDLE process,DWORD base,const wchar_t *name) {
     DWORD got=0,put=0;
-    if(!base || !tool.read(id,(const void*)(size_t)base,block,4096,&got) || got!=4096 || block[0]!='M' || block[1]!='Z') { ihu_log(L"[programs] nothing at %x",base); return; }
+    SetLastError(0);
+    if(!base || !process || !readOf(process,(const void*)(size_t)base,block,4096,&got) || got!=4096 || block[0]!='M' || block[1]!='Z') { ihu_log(L"[programs] %s: nothing at %x, error %u",name,base,GetLastError()); return false; }
     const unsigned at=word(block+0x3c),bytes=at<4096-0x54 ? word(block+at+0x50) : 0;
-    if(!bytes || total+bytes>150u<<20) { ihu_log(L"[programs] an image of %u bytes",bytes); return; }
+    if(!bytes || total+bytes>150u<<20) { ihu_log(L"[programs] %s: an image of %u bytes",name,bytes); return false; }
     static wchar_t to[340];
-    wsprintfW(to,L"%s\\Navi-pamiec.bin",folder);
+    wsprintfW(to,L"%s\\%s",folder,name);
     HANDLE out=CreateFileW(to,GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
-    if(out==INVALID_HANDLE_VALUE) return;
-    unsigned bad=0,places=0;
+    if(out==INVALID_HANDLE_VALUE) { ihu_log(L"[programs] %s: no file, error %u",name,GetLastError()); return false; }
+    unsigned bad=0,places=0,done=0;
     for(unsigned i=0;i<bytes;i+=4096) {
         const unsigned n=bytes-i<4096 ? bytes-i : 4096;
-        if(!tool.read(id,(const void*)(size_t)(base+i),block,n,&got) || got!=n) { memset(block,0,n); ++bad; }
-        // Its window for the driver display begins with 640 and 480.
+        if(!readOf(process,(const void*)(size_t)(base+i),block,n,&got) || got!=n) { memset(block,0,n); ++bad; }
+        // The window for the driver display begins with 640 and 480.
         for(unsigned k=0;k+16<=n;k+=4) if(word(block+k)==640 && word(block+k+4)==480 && places++<20) ihu_log(L"[programs] 640 x 480 at %x: %x %x",base+i+k,word(block+k+8),word(block+k+12));
         if(!WriteFile(out,block,n,&put,0) || put!=n) break;
+        done+=n;
         if(!(i&0x3ffff)) tick();
     }
     FlushFileBuffers(out); CloseHandle(out);
-    ihu_log(L"[programs] Navi.exe in memory: %u bytes from %x, unread pages %u",bytes,base,bad);
+    total+=done;
+    ihu_log(L"[programs] %s: %u of %u bytes from %x, unread pages %u",name,done,bytes,base,bad);
+    return done==bytes && bad<bytes/4096/2;
+}
+// The radio keeps its libraries inside the system, where no file can be read. Loaded here, they
+// can be: once more, without running anything of them.
+static void loaded(const wchar_t *part,const wchar_t *name) {
+    HANDLE core=LoadLibraryW(L"coredll.dll");
+    auto load=(HANDLE(*)(const wchar_t*,HANDLE,DWORD))GetProcAddressW(core,L"LoadLibraryExW");
+    auto drop=(BOOL(*)(HANDLE))GetProcAddressW(core,L"FreeLibrary");
+    HANDLE h=load ? load(part,0,1) : 0;                   // DONT_RESOLVE_DLL_REFERENCES
+    if(!h) { ihu_log(L"[programs] %s cannot be loaded, error %u",part,GetLastError()); return; }
+    memory((HANDLE)(size_t)0x42,(DWORD)(size_t)h&~3u,name);         // 0x42: this process
+    if(drop) drop(h);
 }
 static void save(const wchar_t *to,void (*beat)()) {
     folder=to; tick=beat; total=0;
     HANDLE lib=LoadLibraryW(L"toolhelp.dll");
     const struct { void **to; const wchar_t *name; } want[]={{(void**)&tool.snapshot,L"CreateToolhelp32Snapshot"},{(void**)&tool.close,L"CloseToolhelp32Snapshot"},{(void**)&tool.processFirst,L"Process32First"},
-        {(void**)&tool.processNext,L"Process32Next"},{(void**)&tool.moduleFirst,L"Module32First"},{(void**)&tool.moduleNext,L"Module32Next"},{(void**)&tool.read,L"Toolhelp32ReadProcessMemory"}};
+        {(void**)&tool.processNext,L"Process32Next"},{(void**)&tool.moduleFirst,L"Module32First"},{(void**)&tool.moduleNext,L"Module32Next"}};
     bool can=lib!=0;
     for(auto &w:want) if(can && !(*w.to=GetProcAddressW(lib,w.name))) { ihu_log(L"[programs] missing %s",w.name); can=false; }
     static wchar_t path[320];
@@ -87,12 +102,20 @@ static void save(const wchar_t *to,void (*beat)()) {
     auto find=[&](const wchar_t *name) { for(const wchar_t *p:places) { wsprintfW(path,L"%s\\%s",p,name); if(size(path)) return true; } return false; };
     if(find(L"GraphicsLib.dll")) copy(path,L"GraphicsLib.dll"); else ihu_log(L"[programs] GraphicsLib.dll is not a file");
     if(find(L"Navi.exe")) copy(path,L"Navi.exe"); else ihu_log(L"[programs] Navi.exe is not where it was looked for");
-    if(!can) return;
+    HANDLE core=LoadLibraryW(L"coredll.dll");
+    auto openOf=(HANDLE(*)(DWORD,BOOL,DWORD))GetProcAddressW(core,L"OpenProcess");
+    if(!(*(void**)&readOf=(void*)GetProcAddressW(core,L"ReadProcessMemory"))) { ihu_log(L"[programs] memory cannot be read"); return; }
+    loaded(L"GraphicsLib.dll",L"GraphicsLib-pamiec.bin");
+    loaded(L"wsegl_usermem.dll",L"wsegl-pamiec.bin");
+    loaded(L"libIMGegl.dll",L"libIMGegl-pamiec.bin");
+    loaded(L"QtVictoriaIF.dll",L"QtVictoriaIF-pamiec.bin");
+    if(!can) { loaded(L"navi_main.dll",L"navi_main-pamiec.bin"); return; }
+    DWORD mainAt=0;
     static Process p; DWORD id=0,base=0;
     HANDLE h=tool.snapshot(0x40000002,0);
     if(h && h!=INVALID_HANDLE_VALUE) { p.size=sizeof p; if(tool.processFirst(h,&p)) do { if(same(p.exe,L"Navi.exe")) { id=p.id; base=p.base; } p.size=sizeof p; } while(!id && tool.processNext(h,&p)); tool.close(h); }
     ihu_log(L"[programs] Navi.exe: number %x, base %x",id,base);
-    if(!id) return;
+    if(!id) { loaded(L"navi_main.dll",L"navi_main-pamiec.bin"); return; }
     h=tool.snapshot(0x40000008,id);
     if(h && h!=INVALID_HANDLE_VALUE) {
         static Module m;
@@ -103,10 +126,16 @@ static void save(const wchar_t *to,void (*beat)()) {
             const bool one=here && !same(m.name,L"GraphicsLib.dll") && !same(m.name,L"Navi.exe") && draws(path);
             ihu_log(L"[programs] part %s, %x, %u bytes%s",m.name,m.base,m.bytes,!here ? L", no file" : one ? L", draws" : L"");
             if(one) copy(path,m.name);
+            if(same(m.name,L"navi_main.dll")) mainAt=m.base;
             m.size=sizeof m;
         } while(tool.moduleNext(h,&m));
         tool.close(h);
     }
-    memory(id,base ? base : 0x10000);
+    // The running navigation, with its data, if the radio lets us look; otherwise its code only.
+    HANDLE navi=openOf ? openOf(0,0,id) : 0;
+    if(!navi) ihu_log(L"[programs] the navigation cannot be opened, error %u",GetLastError());
+    memory(navi,base ? base : 0x10000,L"Navi-pamiec.bin");
+    if(!memory(navi,mainAt,L"navi_main-dane.bin")) loaded(L"navi_main.dll",L"navi_main-pamiec.bin");
+    if(navi) CloseHandle(navi);
 }
 }

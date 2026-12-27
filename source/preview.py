@@ -75,10 +75,10 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
                 assert row.property('text') and row.width() < 470, (name, i, row.property('text'), row.width())
 asked = []
 root.wantsFullScreen.connect(lambda: asked.append(1))
-# The small view: the picture takes touches as the whole one does, the button opens it.
-calls.clear(); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(10+173, 200+198))
-assert [c & 0xffffff for c in calls][0] & 1023 in range(370, 380) and not asked, calls
-press('whole'); assert asked == [1]; asked.clear(); root.setProperty('playing', 0)
+# The tile: a touch opens the whole screen, with a picture and without. The phone hears nothing of it.
+calls.clear(); assert root.property('playing') == 1; QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(183, 398))
+assert asked == [1] and not calls, (asked, calls)
+asked.clear(); root.setProperty('playing', 0)
 QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 400))
 assert asked == [1] and not problems, (asked, problems)
 print('OK')

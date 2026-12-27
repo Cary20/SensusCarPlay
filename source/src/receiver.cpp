@@ -93,10 +93,10 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.4.1");
+    ihu_log(L"[receiver] SensusCarPlay 0.5.0");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     if(!shared::open()) status.problem=5;
-    else { shared::clear(); shared::area->stop=shared::area->wantMain=0; shared::area->status=status; }
+    else { shared::clear(); shared::area->stop=shared::area->wantMain=shared::area->talks=shared::area->talkLong=0; shared::area->status=status; }
     if(status.problem) ;
     else if(!sock::start()) status.problem=1;
     else if(!pairing::begin() || !selfTest()) status.problem=2;

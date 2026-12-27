@@ -406,9 +406,9 @@ static void onEvents() {
 }
 static void wide(wchar_t *to,const char *s,unsigned n) { unsigned i=0; for(;i<n && i<39;i++) to[i]=s[i]>32 && s[i]<127 ? (wchar_t)s[i] : L'?'; to[i]=0; }
 struct Sounds {
-    unsigned type,rate,first,at,seq,micSeq,micStamp; bool begun; u8 key[32],micKey[32]; unsigned long long micCount; Address mic; Big id;
+    unsigned type,rate,first,at,seq,micSeq,micStamp,count,lost,peak,last; bool going; u8 key[32],micKey[32]; unsigned long long micCount; Address mic; Big id;
     shared::Sound *to;
-    void end() { if(type && to) __atomic_store_n(&to->on,0u,__ATOMIC_RELEASE); if(this==list && shared::area) shared::area->micRate=0; type=0; }
+    void end() { if(type) ihu_log(L"[sound] stream %u: %u packets, %u lost, the loudest %u, the last one %u ms ago, %u from the microphone",type,count,lost,peak,count ? GetTickCount()-last : 0,(unsigned)micCount); if(type && to) __atomic_store_n(&to->on,0u,__ATOMIC_RELEASE); if(this==list && shared::area) shared::area->micRate=0; type=0; }
     static Sounds list[2];
     // RTP: 12 bytes of head, the samples, 16 bytes of proof, 8 of counter
     void packet(u8 *b,unsigned n) {
@@ -416,16 +416,16 @@ struct Sounds {
         const unsigned k=n-36;
         if(!cr_open(key,b+n-8,b+4,8,b+12,k,b+12+k)) { if(!status->broken++) ihu_log(L"[sound] a packet cannot be opened"); return; }
         const unsigned now=(unsigned)b[2]<<8|b[3],stamp=(unsigned)b[4]<<24|b[5]<<16|b[6]<<8|b[7],size=k/2;
-        if(!begun) { begun=true; first=stamp; at=GetTickCount(); seq=now; ihu_log(L"[sound] the first packet: %u samples",size); }
+        if(!going) { going=true; first=stamp; at=GetTickCount(); seq=now; ihu_log(L"[sound] the first packet: %u samples",size); }
         const unsigned gap=(now-seq)&0xffff;
         if(gap>=0x8000) return;                           // late
         seq=now+1;
-        ++status->sounded;
+        ++status->sounded; ++count; lost+=gap; last=GetTickCount();
         unsigned in=to->in;
         const unsigned room=shared::Sound::Size-(in-__atomic_load_n(&to->out,__ATOMIC_ACQUIRE)),lost=gap<16 ? gap*size : 0;
         if(size+lost>room) return;
         for(unsigned i=0;i<lost;i++) to->data[in++%shared::Sound::Size]=0;
-        for(unsigned i=0;i<size;i++) to->data[in++%shared::Sound::Size]=(short)(b[12+2*i]<<8|b[13+2*i]);
+        for(unsigned i=0;i<size;i++) { const short v=(short)(b[12+2*i]<<8|b[13+2*i]); const unsigned a=v<0 ? -v : v; if(a>peak) peak=a; to->data[in++%shared::Sound::Size]=v; }
         __atomic_store_n(&to->in,in,__ATOMIC_RELEASE);
     }
     void speak(S from) {
@@ -509,7 +509,7 @@ bool Line::session(const Request &r) {
                 p.text(p.get(s,"audioType"),kind,sizeof kind);
                 wide(wk,kind,plist::length(kind));
                 const bool music=!memcmp(kind,"media",6),speech=!memcmp(kind,"tele",4) || !memcmp(kind,"spee",4);
-                o.type=type; o.rate=bit ? rates[(bit-1)/2] : 44100; o.to=&to; o.begun=false; o.id=0;
+                o.type=type; o.rate=bit ? rates[(bit-1)/2] : 44100; o.to=&to; o.going=false; o.id=0; o.count=o.lost=o.peak=0; o.micCount=0;
                 p.number(connection,o.id);
                 char salt[64]="DataStream-Salt"; unsigned at=15;
                 for(const char *c=id;*c && at<63;) salt[at++]=*c++;
@@ -613,7 +613,7 @@ bool Line::handle(const Request &r) {
             any=true;
             Node *e=w.add(all,w.dict());
             w.set(e,"type",s.type); w.set(e,"sampleRate",s.rate);
-            if(!s.begun) continue;
+            if(!s.going) continue;
             // Which sample is heard now: ours are about 150 ms on their way to the loudspeaker.
             const unsigned t=GetTickCount(),went=t-s.at>150 ? t-s.at-150 : 0;
             w.set(e,"streamConnectionID",w.number(s.id)); w.set(e,"timestamp",w.number(session::now())); w.set(e,"timestampRawNs",w.number((Big)t*1000000u));

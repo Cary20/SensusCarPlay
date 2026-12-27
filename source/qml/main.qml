@@ -87,13 +87,13 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.4.1"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.5.0"
         }
         Text {
             id: help
             x: 28; anchors.top: title.bottom; anchors.topMargin: 16; width: parent.width-56
             wrapMode: Text.WordWrap; font.pixelSize: 26; color: running===3 || running===4 ? "#ffca81" : "#77e4d3"
-            text: full || !nativeHost ? guide : running ? guide : "Dotknij, aby otworzyć na pełnym ekranie."
+            text: full || !nativeHost || running ? guide : "Dotknij, aby otworzyć na pełnym ekranie."
         }
         Column {
             visible: !!full || !nativeHost
@@ -146,10 +146,10 @@ Item {
         Rectangle {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing; color: "black"
-            Text { anchors.centerIn: finger; font.pixelSize: full ? 26 : 20; color: "#9db6c4"; text: "Czekam na obraz" }
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Czekam na obraz" }
             MouseArea {
                 id: finger
-                width: full ? parent.width : Math.floor(parent.height*748/856); height: parent.height; preventStealing: true
+                anchors.fill: parent; enabled: !!full; preventStealing: true
                 // One number: x, y, 1 the finger is down, 2 it moves
                 function tell(m,bits) {
                     var x=Math.max(0,Math.min(747,Math.floor(m.x*748/width))), y=Math.max(0,Math.min(855,Math.floor(m.y*856/height)));
@@ -162,14 +162,8 @@ Item {
                 onReleased: tell(mouse,0)
                 onCanceled: tell({x:lastX,y:lastY},0)
             }
-            Rectangle {
-                objectName: "whole"
-                visible: !full
-                anchors.left: finger.right; anchors.right: parent.right; anchors.leftMargin: 24; anchors.rightMargin: 24
-                anchors.verticalCenter: parent.verticalCenter; height: 110; radius: 12; color: "#44dec4"
-                Text { anchors.centerIn: parent; font.pixelSize: 30; color: "#07131d"; text: "Pełny ekran" }
-                MouseArea { anchors.fill: parent; onClicked: root.wantsFullScreen() }
-            }
+            // In the tile a touch opens the whole screen, nothing else.
+            MouseArea { anchors.fill: parent; enabled: !full; onClicked: root.wantsFullScreen() }
         }
     }
 }

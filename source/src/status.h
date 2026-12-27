@@ -2,7 +2,7 @@
 // What the receiver tells the app, through shared.h. The radio may close the app; the
 // receiver goes on.
 namespace check {
-enum : unsigned { Magic=0x34504353 };
+enum : unsigned { Magic=0x35504353 };
 enum Step { StepStart=1, StepWait, StepPhone, StepJoined, StepLive, StepDone };
 struct Status {
     unsigned magic,run,ms,step,

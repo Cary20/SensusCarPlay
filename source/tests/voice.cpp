@@ -15,7 +15,8 @@ using namespace voice; static std::atomic<bool> grant{true},grantInfo{true}; sta
 static void tell(int n,int a) { ((void(*)(void*,int))((void*const*)listener[0])[n])(0,a); }
 static void *it() { return (void*)1; } static unsigned char o_listen(void*,const void *p) { assert(p==listener); return 1; } static int o_prio(void*) { return 0; }
 static unsigned char o_ask(void*) { ++asks; tell(4,grant); return 1; } static unsigned char o_stop(void*) { ++stops; return 1; } static unsigned char o_info(void*) { ++infoAsks; tell(1,grantInfo); return 1; } static unsigned char o_give(void*) { tell(2,0); return 1; }
-static unsigned char o_mic(void*) { tell(10,1); return 1; } static unsigned char o_micgive(void*) { tell(11,0); return 1; } static unsigned char o_dev(void*,int t,DWORD *d) { *d=10+t; return 1; } static unsigned char o_mute(void*,int on) { assert(!on); return 1; }
+static std::atomic<int> micAsks,mic2Asks; static unsigned char o_mic2(void*) { ++mic2Asks; tell(7,1); return 1; } static unsigned char o_micgive2(void*) { tell(8,0); return 1; }
+static unsigned char o_mic(void*) { ++micAsks; tell(10,1); return 1; } static unsigned char o_micgive(void*) { tell(11,0); return 1; } static unsigned char o_dev(void*,int t,DWORD *d) { *d=10+t; return 1; } static unsigned char o_mute(void*,int on) { assert(!on); return 1; }
 static std::vector<short> heard; static std::atomic<int> queued; static std::mutex hm;
 static int p_open(HANDLE *h,unsigned d,const Format *f,DWORD,DWORD,DWORD) { assert(f->channels==2 && f->bytes==f->rate*4); ++opens[d-10]; if(f->rate!=48000) return 1; *h=(HANDLE)3; return 0; }
 static int p_ok(HANDLE,Header*,unsigned) { return 0; } static int p_ok1(HANDLE) { return 0; }
@@ -24,7 +25,7 @@ static int p_write(HANDLE,Header *h,unsigned) { std::lock_guard<std::mutex> l(hm
 static std::vector<Header*> empty_; static int r_open(HANDLE *h,unsigned d,const Format *f,DWORD,DWORD,DWORD) { assert(d==10 && f->rate==16000 && f->channels==1); *h=(HANDLE)4; return 0; } static int r_add(HANDLE,Header *h,unsigned) { std::lock_guard<std::mutex> l(hm); empty_.push_back(h); return 0; } static int r_reset(HANDLE) { std::lock_guard<std::mutex> l(hm); empty_.clear(); return 0; }
 static void recorder() { int at=0; for(;;) { Sleep(20); std::lock_guard<std::mutex> l(hm); if(empty_.empty()) continue; auto h=empty_[0]; empty_.erase(empty_.begin()); for(unsigned i=0;i<h->length/2;i++) ((short*)h->data)[i]=(short)(8000*sin(2*M_PI*400*at++/16000)); h->recorded=h->length; __atomic_fetch_or(&h->flags,Done,__ATOMIC_RELEASE); } }
 HANDLE LoadLibraryW(const wchar_t*) { return (HANDLE)1; }
-void *GetProcAddressW(HANDLE,const wchar_t *n) { const std::wstring s=n; const std::pair<const wchar_t*,void*> f[]={{L"GetInstance",(void*)it},{L"SetOnEvent",(void*)o_listen},{L"RequestAudioOutputE",(void*)o_ask},{L"ReportStopped",(void*)o_stop},{L"RequestAudioOutputI",(void*)o_info},{L"ReleaseAudioOutputI",(void*)o_give},{L"RequestAudioInputE",(void*)o_mic},{L"ReleaseAudioInputE",(void*)o_micgive},{L"GetWaveDeviceId",(void*)o_dev},{L"RequestSetMute",(void*)o_mute},{L"RequestStartNoise",(void*)o_stop},{L"GetAudioPriority",(void*)o_prio},{L"waveOutOpen",(void*)p_open},{L"waveOutWrite",(void*)p_write},{L"waveInOpen",(void*)r_open},{L"waveInAddBuffer",(void*)r_add},{L"waveInReset",(void*)r_reset},{L"waveInStart",(void*)p_ok1},{L"Reset",(void*)p_ok1},{L"Close",(void*)p_ok1},{L"repare",(void*)p_ok}}; for(auto &x:f) if(s.find(x.first)!=s.npos) return x.second; return 0; }
+void *GetProcAddressW(HANDLE,const wchar_t *n) { const std::wstring s=n; const std::pair<const wchar_t*,void*> f[]={{L"GetInstance",(void*)it},{L"SetOnEvent",(void*)o_listen},{L"RequestAudioOutputE",(void*)o_ask},{L"ReportStopped",(void*)o_stop},{L"RequestAudioOutputI",(void*)o_info},{L"ReleaseAudioOutputI",(void*)o_give},{L"RequestAudioInputI",(void*)o_mic2},{L"ReleaseAudioInputI",(void*)o_micgive2},{L"RequestAudioInputE",(void*)o_mic},{L"ReleaseAudioInputE",(void*)o_micgive},{L"GetWaveDeviceId",(void*)o_dev},{L"RequestSetMute",(void*)o_mute},{L"RequestStartNoise",(void*)o_stop},{L"GetAudioPriority",(void*)o_prio},{L"waveOutOpen",(void*)p_open},{L"waveOutWrite",(void*)p_write},{L"waveInOpen",(void*)r_open},{L"waveInAddBuffer",(void*)r_add},{L"waveInReset",(void*)r_reset},{L"waveInStart",(void*)p_ok1},{L"Reset",(void*)p_ok1},{L"Close",(void*)p_ok1},{L"repare",(void*)p_ok}}; for(auto &x:f) if(s.find(x.first)!=s.npos) return x.second; return 0; }
 static void open(int i,unsigned kind,unsigned rate,unsigned channels) { auto &s=area->sound[i]; s.rate=rate; s.channels=channels; s.kind=kind; s.on=1; __atomic_add_fetch(&s.turn,1,__ATOMIC_RELEASE); }
 static void feed(int i,unsigned ms,double hz,int loud) { auto &s=area->sound[i]; const unsigned part=s.rate/100; for(unsigned t=0;t<ms;t+=10) { unsigned in=s.in; for(unsigned k=0;k<part;k++) for(unsigned c=0;c<s.channels;c++) { s.data[in%shared::Sound::Size]=(short)((c?-1:1)*loud*sin(2*M_PI*hz*((t/10)*part+k)/s.rate)); in++; } __atomic_store_n(&s.in,in,__ATOMIC_RELEASE); Sleep(10); } }
 static std::vector<short> since(size_t from) { std::lock_guard<std::mutex> l(hm); return std::vector<short>(heard.begin()+from,heard.end()); } static size_t mark() { std::lock_guard<std::mutex> l(hm); return heard.size(); }
@@ -40,8 +41,22 @@ int main() {
     // Directions over the radio: the second output, given back afterwards.
     area->sound[1].on=1; feed(1,600,1000,9000); assert(infoAsks==1 && opens[3]==1 && !ours); area->sound[1].on=0; Sleep(2200); assert(!infoOurs && said.find(L"output closed")!=said.npos);
     // The phone plays again: asked again.
-    grant=true; area->sound[0].on=0; Sleep(100); open(0,2,16000,1); feed(0,500,500,8000); assert(ours && asks>now);
-    // The microphone, at 24 kHz for the phone
-    const unsigned from=area->micIn; __atomic_store_n(&area->micRate,24000u,__ATOMIC_RELEASE); Sleep(1000); const unsigned got=area->micIn-from; double s=0,c=0; const unsigned k=4800; for(unsigned i=0;i<k;i++) { const double x=area->mic[(area->micIn-k+i)%shared::Area::MicSize]; s+=x*sin(2*M_PI*400*i/24000); c+=x*cos(2*M_PI*400*i/24000); } wprintf(L"microphone %u samples, %.0f\n",got,2*sqrt(s*s+c*c)/k); assert(got>18000 && got<25500 && 2*sqrt(s*s+c*c)/k>7500);
+    grant=true; area->sound[0].on=0; Sleep(100); open(0,1,44100,2); feed(0,300,400,8000); assert(ours && asks>now); area->sound[0].on=0; Sleep(150);
+    // Four conversations, each another way. The phone listens a second, then it answers.
+    auto level=[&](unsigned k) { double s=0,c=0; for(unsigned i=0;i<k;i++) { const double x=area->mic[(area->micIn-k+i)%shared::Area::MicSize]; s+=x*sin(2*M_PI*400*i/24000); c+=x*cos(2*M_PI*400*i/24000); } return 2*sqrt(s*s+c*c)/k; };
+    for(int n=1;n<=5;n++) {
+        const int first=micAsks,second=mic2Asks,out=opens[3];
+        open(0,2,24000,1); __atomic_store_n(&area->micRate,24000u,__ATOMIC_RELEASE);
+        const unsigned from=area->micIn; feed(0,1200,500,20); const unsigned got=area->micIn-from; const double ear=level(4800);
+        a=mark(); feed(0,300,500,8000); const bool held=micOpen; const double quiet=level(2400); feed(0,700,500,8000); auto w=since(a); w.erase(w.begin(),w.begin()+w.size()/2);
+        wprintf(L"conversation %d: way %d, microphone %u samples, %.0f, then %.0f; the answer %.0f\n",n,way,got,ear,quiet,power(w,500,0));
+        assert(way==(n>4?1:n) && got>24000 && got<32000 && ear>7000 && power(w,500,0)>6000);
+        assert((way==Turns)==!held && (way==Turns ? quiet<100 : quiet>7000));
+        assert((micAsks>first)==(way==Turns || way==Held) && (mic2Asks>second)==(way==Second) && (opens[3]>out)==(way==Second));
+        if(way==Turns) { feed(0,1300,500,20); assert(micOpen && level(4800)>7000); } else feed(0,2700,500,20);
+        feed(0,1200,500,20); area->micRate=0; area->sound[0].on=0; Sleep(300); assert(!micOpen && !micOurs && !micInfoOurs && !infoOurs && (n==1 || area->talkLong));
+    }
+    // One that breaks off at once does not count.
+    open(0,2,24000,1); feed(0,300,500,20); area->sound[0].on=0; Sleep(50); const unsigned talks=area->talks; open(0,2,24000,1); feed(0,100,500,20); assert(area->talks==talks);
     area->micRate=0; Sleep(150); assert(!micOurs); fwprintf(stdout,L"OK\n"); fflush(stdout); _Exit(0);
 }

@@ -18,7 +18,9 @@ static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000E7
 #include "input.h"
 #include "export.h"
 #include "wipe.h"
+#define ihu_log(text,...) ihu_log(L"%u " text,GetTickCount(),##__VA_ARGS__)
 #include "voice.h"
+#undef ihu_log
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 
 static struct {
@@ -202,6 +204,9 @@ protected:
   void timerEvent(QTimerEvent *) override {
     readStatus();
     watch();
+    // This app is for the whole screen: whenever it is opened, it asks for it, twice at most.
+    // Not after Home, or nobody could leave it.
+    if (wantFull && !changing && last.state == TILE && (int)(GetTickCount() - fullAt) >= 0) { --wantFull; fullAt = GetTickCount() + 2500; onFull(); }
     if (settle > 0) {                                    /* the unit may settle the place a little after its signal */
       settle--;
       if (settle % 12 == 0 && sysui) look();
@@ -239,6 +244,7 @@ private:
     bool visible = (l.state == TILE || l.state == FULL) && l.w > 0 && l.h > 0;
     if (memcmp(&l, &last, sizeof l)) {
       last = l;
+      if (l.state == FULL) wantFull = 0;
       ihu_log(L"[host] place %d,%d %d x %d, free from %d,%d, state %u", l.x, l.y, l.w, l.h, l.free_x, l.free_y, l.state);
       if (visible) {
         place = l;
@@ -252,13 +258,15 @@ private:
         set("placeHeight", place.h);
         set("banner", banner);
         set("full", l.state == FULL);
-        // In the tile the whole picture stands on the left, smaller. main.qml does the same sum.
+        // In the tile the whole picture stands in the middle, smaller.
         const int wide = l.state == FULL ? place.w : place.h*748/856;
-        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, wide, place.h };
+        hw::where = hw::Rect{ place.x+(place.w-wide)/2, SCREEN_H-place.y-place.h, wide, place.h };
       }
     }
     if (visible == shown) return;
     shown = visible;
+    wantFull = shown && l.state == TILE ? 2 : 0;
+    fullAt = GetTickCount() + 500;
     set("activePane", shown);
     ihu_log(shown ? L"[host] shown" : L"[host] hidden");
     if (!shown) { view->as<QWindow>()->hide(); return; }
@@ -272,6 +280,8 @@ private:
   int described;                                         /* the tile's text: 0 to be given, 1 given, 2 cleared */
   unsigned frames;
   int settle, blank;
+  int wantFull = 0;
+  DWORD fullAt = 0;
 };
 
 static void tile_metacall(QObject *o, QMetaObject::Call c, int id, void **a)
