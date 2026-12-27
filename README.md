@@ -4,6 +4,16 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.10.0-alpha • Próba Bluetooth
+
+Nowy przycisk **Bluetooth test** sprawdza, czy iPhone zgodziłby się na CarPlay bez kabla. **To tylko próba: bezprzewodowego CarPlay jeszcze nie ma.** CarPlay po kablu działa jak w 0.9.0.
+
+1. Na postoju odłącz iPhone'a od kabla, otwórz aplikację i dotknij **Bluetooth test**.
+2. Gdy aplikacja o to poprosi, w iPhonie usuń auto z listy Bluetooth i sparuj je od nowa. Masz na to 5 minut, aplikację można w tym czasie opuścić.
+3. Po wyniku dotknij **Save to USB**. Na pendrive trafi też `bluetooth.txt`, bez nazw i adresów.
+
+Na czas próby aplikacja dodaje do Bluetootha auta dwie usługi, a na koniec je usuwa. Usług auta, jego ustawień ani plików nie zmienia. Sposób pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). **W aucie z IHU 3.2 tej próby jeszcze nie sprawdzano.** iPhone może przy tym pokazać błąd CarPlay, bo na jego prośbę o Wi-Fi nikt nie odpowiada. Jeśli Bluetooth po próbie zachowuje się dziwnie, uruchom radio ponownie.
+
 ## 0.9.0-alpha • Jedna treść na zegarach
 
 - Na zegarach jest zawsze to, co w 0.8.0 nazywało się **Wybór iPhone'a**. W Mapach Apple i Mapach Google pokazuje to mapę razem z informacjami o trasie (sprawdzone w aucie).
@@ -101,4 +111,4 @@ Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powini
 
 Licencja: GPL-3.0-or-later. Składniki: `NOTICE.txt`.
 
-Kod źródłowy jest w folderze `source`, budowanie: `python build.py`.
+Kod źródłowy: https://github.com/klusekP/SensusCarPlay-Source (kopia tej wersji jest w folderze `source`).

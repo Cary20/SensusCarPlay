@@ -1,5 +1,5 @@
-// SensusCarPlayReceiver.exe. No Qt. An own CarPlay receiver next to the radio's: version
-// 0.2.0 goes as far as the pictures of both screens and writes down how far it came. Changes
+// SensusCarPlayReceiver.exe. No Qt. An own CarPlay receiver next to the radio's: the
+// session with the phone, the map on the driver display, and a report of how far it came. Changes
 // no files or settings of the radio; its rules in the firewall end with it.
 // Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI), GPL-3.0-or-later.
 #include <ihu/ihu.h>
@@ -94,7 +94,7 @@ extern "C" int ihu_main(void) {
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.9.0");
+    ihu_log(L"[receiver] SensusCarPlay 0.10.0");
     status.magic=Magic; status.run=begun; status.step=StepStart;
     if(!shared::open()) status.problem=5;
     else { shared::clear(); shared::area->stop=shared::area->wantMain=shared::area->calls=0; shared::area->status=status; }
