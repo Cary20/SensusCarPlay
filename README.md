@@ -4,14 +4,13 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
-## 0.12.1-alpha i SensusCarPlay Tile 0.1.0-alpha • Drugi kafelek na dole
+## 0.13.0-alpha • CarPlay z powrotem na dole
 
-Dźwięk po ponownym połączeniu i przyciski **działają w aucie** od wersji 0.12.0. Aplikacja musi być do tego zgłoszona jako multimedialna, dlatego jej miejsce jest w mediach.
+W 0.12.0 dźwięk po ponownym połączeniu i przyciski **zadziałały w aucie**, ale aplikacja przeniosła się do mediów. Teraz wraca na dół ekranu głównego, tak jak fabryczny CarPlay, a w mediach zostaje radio. **Tej wersji w aucie jeszcze nie sprawdzano.** Nie wiadomo, czy auto da na dole dźwięk i przyciski tak samo jak w mediach. Jeśli nie, w Homebrew można wrócić do 0.12.1.
 
-- **SensusCarPlay Tile** to osobna, mała aplikacja w tym samym repozytorium. Zajmuje dolny kafelek i po dotknięciu otwiera SensusCarPlay. Wymaga zainstalowanej aplikacji SensusCarPlay. **W aucie jeszcze nie sprawdzano.**
-- **Save to USB** zapisuje także dziennik drugiego kafelka.
-
-Sposób otwierania aplikacji pochodzi z SPAppstore (aaayd).
+- Gdy auto odmówi dźwięku, aplikacja prosi o niego ponownie szybciej niż dotąd.
+- **Przygotowanie do rozmów:** iPhone przy połączeniu prosi auto o rozłączenie Bluetooth. Aplikacja jeszcze tego nie robi. Przy pierwszym uruchomieniu zapisuje nazwy funkcji Bluetooth w radiu, bez uruchamiania ich, żeby znaleźć właściwą.
+- **SensusCarPlay Tile** nie jest już potrzebny i znika z repozytorium. Usuń go w Homebrew.
 
 ## 0.12.0-alpha • Dźwięk po ponownym połączeniu i przyciski
 
