@@ -155,7 +155,7 @@ public:
   }
   // The picture of the middle screen: on as long as there is somebody to see it.
   void watch() {
-    const bool on=shared::area && running==1 && shown && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    const bool on=shared::area && running==1 && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
     if(on!=(watching.get()!=0)) { watching.put(on); hw::motion.takes.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
@@ -191,7 +191,7 @@ public:
     state(1);
   }
   void begin() {
-    set("nativeHost",1);
+    set("nativeHost",1); set("picture",1);
     if(shared::open()) { startDecoder(); voice::begin(); }
     readStatus();
     if(!sysui) return;
@@ -207,6 +207,7 @@ protected:
     // This app is for the whole screen: whenever it is opened, it asks for it, twice at most.
     // Not after Home, or nobody could leave it.
     if (wantFull && !changing && last.state == TILE && (int)(GetTickCount() - fullAt) >= 0) { --wantFull; fullAt = GetTickCount() + 2500; onFull(); }
+    if (fold && (fold == 2 || !changing) && (int)(GetTickCount() - foldAt) >= 0) folding();
     if (settle > 0) {                                    /* the unit may settle the place a little after its signal */
       settle--;
       if (settle % 12 == 0 && sysui) look();
@@ -229,6 +230,27 @@ private:
 
   enum { SETTLE = 300 };                                 /* beats: six seconds */
 
+  // The unit has no call to make a tile small. A finger on the strip above it does that, so
+  // that is what it gets: once after Home, only where the unit itself says its strip is.
+  void folding()
+  {
+    static void (*mouse)(DWORD, DWORD, DWORD, DWORD, DWORD);
+    static int (*metrics)(int);
+    HANDLE core = LoadLibraryW(L"coredll.dll");
+    *(void **)&mouse = (void *)GetProcAddressW(core, L"mouse_event");
+    *(void **)&metrics = (void *)GetProcAddressW(core, L"GetSystemMetrics");
+    if (fold == 2) { mouse(0x8005, foldX, foldY, 0, 0); fold = 0; ihu_log(L"[host] a touch on the strip, to make the tile small"); return; }
+    const int w = metrics ? metrics(0) : 0, h = metrics ? metrics(1) : 0, strip = last.free_y - last.y;
+    if (last.state != TILE || !mouse || w != SCREEN_W || h != SCREEN_H || strip < 40 || last.free_y >= last.y + last.h) {
+      ihu_log(L"[host] the tile is left open: %d, screen %d x %d, strip %d", mouse != 0, w, h, strip);
+      fold = 0;
+      return;
+    }
+    foldX = (DWORD)(last.x + last.w / 2) * 65535 / w; foldY = (DWORD)(last.y + strip / 2) * 65535 / h;
+    mouse(0x8003, foldX, foldY, 0, 0);                     // down; up comes next, whatever happens meanwhile
+    fold = 2; foldAt = GetTickCount() + 80;
+  }
+
   void look()
   {
     SystemUi *ui = reinterpret_cast<SystemUi *>(sysui);
@@ -243,6 +265,9 @@ private:
   {
     bool visible = (l.state == TILE || l.state == FULL) && l.w > 0 && l.h > 0;
     if (memcmp(&l, &last, sizeof l)) {
+      // From the whole screen to the open tile: somebody has pressed Home.
+      if (l.state == TILE && last.state == FULL) { fold = 1; foldAt = GetTickCount() + 700; }
+      if (l.state != TILE && fold == 1) fold = 0;
       last = l;
       if (l.state == FULL) wantFull = 0;
       ihu_log(L"[host] place %d,%d %d x %d, free from %d,%d, state %u", l.x, l.y, l.w, l.h, l.free_x, l.free_y, l.state);
@@ -258,9 +283,7 @@ private:
         set("placeHeight", place.h);
         set("banner", banner);
         set("full", l.state == FULL);
-        // In the tile the whole picture stands in the middle, smaller.
-        const int wide = l.state == FULL ? place.w : place.h*748/856;
-        hw::where = hw::Rect{ place.x+(place.w-wide)/2, SCREEN_H-place.y-place.h, wide, place.h };
+        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, place.w, place.h };
       }
     }
     if (visible == shown) return;
@@ -280,8 +303,8 @@ private:
   int described;                                         /* the tile's text: 0 to be given, 1 given, 2 cleared */
   unsigned frames;
   int settle, blank;
-  int wantFull = 0;
-  DWORD fullAt = 0;
+  int wantFull = 0, fold = 0;                            /* fold: 1 a finger is due on the strip, 2 it is down */
+  DWORD fullAt = 0, foldAt = 0, foldX = 0, foldY = 0;
 };
 
 static void tile_metacall(QObject *o, QMetaObject::Call c, int id, void **a)

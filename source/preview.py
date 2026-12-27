@@ -76,9 +76,10 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
 asked = []
 root.wantsFullScreen.connect(lambda: asked.append(1))
 # The tile: a touch opens the whole screen, with a picture and without. The phone hears nothing of it.
-calls.clear(); assert root.property('playing') == 1; QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(183, 398))
+calls.clear(); assert root.property('playing') == 1; QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 240))
 assert asked == [1] and not calls, (asked, calls)
-asked.clear(); root.setProperty('playing', 0)
-QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 400))
+asked.clear(); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(183, 398)); assert not asked and not calls
+root.setProperty('playing', 0)
+QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 240))
 assert asked == [1] and not problems, (asked, problems)
 print('OK')

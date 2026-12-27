@@ -1,8 +1,15 @@
 # SensusCarPlay
 
-Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Obraz na obu ekranach działa w aucie (0.3.0). Działa też muzyka i mikrofon (0.4.1), ale odpowiedzi Siri i rozmówców jeszcze nie słychać. Zmian z 0.5.0 nie sprawdzono w aucie.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Obraz na obu ekranach działa w aucie (0.3.0). Działa też muzyka i Siri z odpowiedziami (0.5.0). W rozmowach telefonicznych nie słychać jeszcze rozmówcy, a na zegarach mapa mruga. Zmian z 0.6.0 nie sprawdzono w aucie.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## 0.6.0-alpha • Rozmowy i mały kafelek
+
+- **Mikrofon:** działa zawsze tak, jak wtedy, gdy było słychać Siri, i jest wzmacniany do 10 razy. Gdy mówi telefon, jest przyciszany, żeby rozmówca nie słyszał siebie.
+- **Rozmowy telefoniczne:** gdy radio samo prowadzi rozmowę przez Bluetooth, nasz dźwięk jest wyciszany. Aplikacja próbuje wtedy innych wyjść, w każdej rozmowie następnego. Pewniejsze może być rozłączenie telefonu z autem w Bluetooth.
+- **Ekran główny:** po wyjściu przyciskiem Home aplikacja dotyka za Ciebie paska nad kafelkiem, żeby go zwinąć. Jeśli radio tego nie przyjmie, zostaje niski pasek zamiast dużego obrazu. Dotknięcie otwiera pełny ekran.
+- **Raport:** kopie bibliotek i nawigacji są czytane spod właściwych adresów. To pliki Volvo i mogą zawierać Twoje położenie: nie udostępniaj ich.
 
 ## 0.5.0-alpha • Odpowiedzi i pełny ekran
 

@@ -515,7 +515,7 @@ bool Line::session(const Request &r) {
                 for(const char *c=id;*c && at<63;) salt[at++]=*c++;
                 salt[at]=0;
                 pairing::derive(o.key,verify.shared,32,salt,"DataStream-Output-Encryption-Key");
-                to.rate=o.rate; to.channels=bit && bit&1 ? 1 : 2; to.kind=music ? 1 : speech ? 2 : 3;
+                to.rate=o.rate; to.channels=bit && bit&1 ? 1 : 2; to.kind=music ? 1 : speech ? 2 : 3; to.call=!memcmp(kind,"tele",4);
                 to.on=1; __atomic_store_n(&to.turn,to.turn+1,__ATOMIC_RELEASE);
                 if(!k) status->soundKind=to.kind;
                 const unsigned mic=p.small(p.get(s,"dataPort"));

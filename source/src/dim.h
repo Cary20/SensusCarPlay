@@ -72,6 +72,7 @@ static U draw() {
     static Surface at;
     at=Surface{};
     GetSurfaceInfo(0,1,&at);
+    for(int i=0;i<4;i++) { Surface o={}; GetSurfaceInfo(0,i,&o); ihu_log(L"[dim] surface %d: %d x %d, %x, shown %x, back %x, %x %x %x %x %x %x",i,o.w,o.h,(U)o.zero,o.shown,o.back,o.more[0],o.more[1],o.more[2],o.more[3],o.more[4],o.more[5]); }
     if(at.w!=W || at.h!=H || !at.shown || !at.back || at.shown==at.back || at.shown==~0u || at.back==~0u || ((at.shown|at.back)&15)) return 3;
     void *display=GetDisplay(0);
     if(!display || !Initialize(display,0,0)) return 4;
@@ -179,6 +180,8 @@ static U draw() {
 }
 static DWORD run(void*) {
     ihu_log(L"[dim] starts");
+    // A beat that is missed belongs to the other map.
+    if(auto set=(BOOL(*)(HANDLE,int))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"CeSetThreadPriority")) set((HANDLE)(size_t)0x41,230);     // 0x41: this thread
     code=draw();
     ihu_log(L"[dim] end, code %u",code);
     motion.takes.put(0);
