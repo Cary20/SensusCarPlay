@@ -1,8 +1,8 @@
 #pragma once
-// What the receiver tells the app, through data\check.bin. The radio may close the app
-// when its own CarPlay comes to the screen; the receiver goes on.
+// What the receiver tells the app, through shared.h. The radio may close the app; the
+// receiver goes on.
 namespace check {
-enum : unsigned { Magic=0x32504353, Seconds=180 };
+enum : unsigned { Magic=0x33504353 };
 enum Step { StepStart=1, StepWait, StepPhone, StepJoined, StepLive, StepDone };
 struct Status {
     unsigned magic,run,ms,step,
@@ -17,7 +17,10 @@ struct Status {
         live,events,
         main,mainWidth,mainHeight,map,mapWidth,mapHeight,
         broken,             // pictures that could not be opened
-        audio,ended,exported;
+        audio,ended,exported,
+        now,                // a session is on
+        decoded,decoder,    // pictures of the map; 0x10000 | code: its decoder is given up
+        drawn,display;      // pictures on the driver display; its error
 };
 }
 namespace check {
@@ -41,11 +44,4 @@ static void writeFile(const wchar_t *base,const wchar_t *file,const void *from,u
     WriteFile(f,from,size,&n,0);
     CloseHandle(f);
 }
-static bool load(const wchar_t *base,Status &s) {
-    Status read;
-    if(!readFile(base,L"check.bin",&read,sizeof read) || read.magic!=Magic) return false;
-    s=read;
-    return true;
-}
-static void save(const wchar_t *base,const Status &s) { writeFile(base,L"check.bin",&s,sizeof s); }
 }

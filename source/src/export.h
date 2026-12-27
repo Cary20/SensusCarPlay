@@ -27,7 +27,7 @@ static unsigned run(const wchar_t *base) {
     FindClose(h);
     if(!folder[0]) return 2;
     CreateDirectoryW(folder,0);
-    const wchar_t *names[]={L"odbiornik.txt",L"view.log",L"mapa.h264"};
+    const wchar_t *names[]={L"odbiornik.txt",L"view.log"};
     unsigned good=0;
     for(const wchar_t *name:names) { wsprintfW(from,L"%sdata\\%s",base,name); wsprintfW(to,L"%s\\%s",folder,name); if(copy(from,to)) ++good; }
     return good ? 1 : 3;

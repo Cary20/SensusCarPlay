@@ -136,7 +136,7 @@ try:
     l = Line(port); info = l.ask('GET', '/info', {'qualifier': ['txtAirPlay']}); auth(l); z = verify(l, car); info2 = l.ask('GET', '/info'); assert info == info2
     d = {x['type']: x for x in info['displays']}
     assert (d[110]['widthPixels'], d[110]['heightPixels'], d[111]['widthPixels'], d[111]['heightPixels']) == (748, 856, 640, 480) and d[111]['initialURL'].startswith('maps:')
-    assert info['features'] == 0x6144540380 and info['modes']['appStates'][1]['speechMode'] == -1.0 and len(info['audioFormats']) == 9 and len(info['hidDevices'][0]['hidDescriptor']) == 109
+    assert info['features'] == 0x6140000180 and info['modes']['appStates'][1]['speechMode'] == -1.0 and 'audioFormats' not in info and 'audioLatencies' not in info and len(info['hidDevices'][0]['hidDescriptor']) == 109
     l.ask('SETUP', 'rtsp://x/1', b'nope', 400); l.ask('SETUP', '/1', b'bplist00'+b'\xff'*60, 400)
     t = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); t.bind(('::1', 0)); t.settimeout(5)
     s = l.ask('SETUP', '/1', {'timingPort': t.getsockname()[1], 'features': ['viewAreas', 'altScreen'], 'name': 'Private Name', 'keepAliveLowPower': True}, pieces=11)
@@ -156,6 +156,11 @@ try:
     said = [plistlib.loads(x[2]) for x in said]; assert [x['type'] for x in said] == ['showUI', 'forceKeyFrame'] and said[0]['params'] == {'uuid': d[111]['uuid'], 'url': 'maps:/car/instrumentcluster/map'}
     e.send(b'RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\nRTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n'); e.ask('POST', '/command', {'type': 'x'})
     s1, n1 = stream(m['dataPort'], z, big, '748x856')
+    said = []
+    while len(said) < 4: said.append(plistlib.loads(e.message()[2]))
+    at = lambda b: (b[1], b[2] | b[3] << 8, b[4] | b[5] << 8)
+    fingers = [at(x['hidReport']) for x in said if x['type'] == 'hidSendReport' and x['uuid'] == '2a2a2a2a' and len(x['hidReport']) == 12 and x['hidReport'][6:] == bytes([1, 0, 0, 0, 0, 0])]
+    assert fingers == [(1, 100, 200), (1, 310, 510), (0, 310, 510)] and {'type': 'forceKeyFrame', 'params': {'uuid': d[110]['uuid']}} in said, said
     m = l.ask('SETUP', '/1', {'streams': [{'type': 111, 'streamConnectionID': 7}, {'type': 100, 'audioType': 'media', 'audioFormat': 0x800, 'streamConnectionID': 9}, {'type': 130}]})['streams']
     assert [x['type'] for x in m] == [111, 100] and m[1]['streamConnectionID'] == 9
     s2, n2 = stream(m[0]['dataPort'], z, 7, '640x480', spoil=True)
@@ -171,6 +176,7 @@ assert prog.returncode == 0
 st = out.split('status ')[1]
 assert f'main {n1} 748x856 map {n2} 640x480 broken {n2} audio 1 ended 1' in st and 'paired 1 verified 1 chip 1 session 1 offers 1 live 1 events 1' in st, st
 assert 'Private' not in out and my_id.decode() not in out
-n = subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames,width,height', '-of', 'csv=p=0', work+'/data/map.h264']).decode().strip()
-assert n == f'640,480,{n2}', n
+for f, want in (('map', f'640,480,{n2}'), ('main', f'748,856,{n1}')):
+    n = subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames,width,height', '-of', 'csv=p=0', work+f'/data/{f}.h264']).decode().strip()
+    assert n == want, (f, n, want)
 print('OK')

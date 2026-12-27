@@ -1,12 +1,14 @@
 #pragma once
 // A CarPlay session as the car's side: the control line (RTSP), the line of events, the
 // clock and the two screens. After LIVI (stack.rs and its parts, info.rs, hid.rs, timing.rs,
-// livi-screen-stream). Version 0.2.0 counts the pictures and shows none. Sound is taken and
-// thrown away.
+// livi-screen-stream). The pictures of the main screen go to the app through shared.h, those
+// of the map to the decoder of this program. Sound is taken and thrown away.
 #include "sock.h"
 #include "plist.h"
 #include "pairing.h"
-#include "status.h"
+#include "shared.h"
+#include "copy.h"
+#include "flow.h"
 namespace session {
 using sock::S; using sock::None; using sock::Address;
 using plist::Big; using plist::Ref; using plist::Node;
@@ -14,6 +16,7 @@ enum : unsigned { Control=0, Events, Screen, Map, Clock, Alive, Sound, Doors=Sou
 static S door[Doors];
 static unsigned port[Doors];
 static check::Status *status;
+static unsigned heard;                                    // when the phone last said something
 static const char MainId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0001",MapId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0002";
 static const char MapUrl[]="maps:/car/instrumentcluster/map",ListType[]="application/x-apple-binary-plist";
 enum : unsigned { Width=748, Height=856, MapWidth=640, MapHeight=480 };
@@ -51,6 +54,7 @@ static void onTime() {
     Address from;
     const int n=sock::receiveFrom(door[Clock],p,sizeof p,from);
     if(n<32) return;
+    heard=GetTickCount();
     if(p[1]==210) {
         u8 a[32]={0x80,211,0,7};
         memcpy(a+8,p+24,8);
@@ -64,10 +68,10 @@ static void onTime() {
     }
 }
 // ---- a screen: 128 bytes of head, then a picture or the settings of the decoder
-enum : unsigned { MostPicture=1536*1024, Sample=2048*1024 };
-static u8 sample[Sample]; static unsigned sampled;        // the first pictures of the map, for a look at home
-static void keep(const void *p,unsigned n) { if(sampled+n<=Sample) { memcpy(sample+sampled,p,n); sampled+=n; } else sampled=Sample+1; }
-static const u8 Begin[4]={0,0,0,1};
+enum : unsigned { MostPicture=1536*1024, MostSettings=512 };
+static projection::Flow<(4u<<20)> flow;                   // the map, on its way to the decoder
+static unsigned wantMap;                            // the decoder asks for a whole picture
+alignas(8) static u8 unit[MostSettings+MostPicture];
 struct Bits {
     const u8 *p; unsigned n,at;
     unsigned one() { if(at>=8*n) { at++; return 0; } const unsigned b=p[at/8]>>(7-at%8)&1; at++; return b; }
@@ -106,6 +110,7 @@ static bool size(const u8 *s,unsigned n,unsigned &w,unsigned &h) {
     return b.at<=8*k && w<=4096 && h<=4096;
 }
 struct Stream {
+    u8 set[MostSettings]; unsigned setSize; bool fresh,lost;    // the decoder's settings, parts with their lengths; lost: wait for a whole picture
     S line; bool wanted; u8 key[32]; unsigned long long count; unsigned n; u8 buf[128+MostPicture];
     unsigned *pictures,*w,*h; bool map;
     void end() { sock::close(line); line=None; wanted=false; n=0; }
@@ -116,39 +121,51 @@ struct Stream {
         salt[k]=0;
         end();
         pairing::derive(key,shared,32,salt,"DataStream-Output-Encryption-Key");
-        count=0; wanted=true;
+        count=0; wanted=true; setSize=0; fresh=lost=false;
     }
     void settings(const u8 *b,unsigned size_) {
         // avcC, as it is or inside of its box
         for(unsigned at=0;at+4<size_ && at<200;at++) if(!memcmp(b+at,"avcC",4)) { b+=at+4; size_-=at+4; break; }
         if(size_<8 || b[0]!=1) { ihu_log(L"[screen] %s: settings of %u bytes, not H.264",map?L"map":L"main",size_); return; }
+        if((b[4]&3)!=3) ihu_log(L"[screen] lengths of %u bytes",(b[4]&3)+1u);
         unsigned at=6;
-        for(unsigned set=0,sets=b[5]&31;set<2;set++) {
+        setSize=0;
+        for(unsigned which=0,sets=b[5]&31;which<2;which++) {
             for(;sets;sets--) {
                 if(at+2>size_) return;
                 const unsigned k=b[at]<<8|b[at+1];
                 at+=2;
                 if(at+k>size_) return;
-                if(!set && k && size(b+at,k,*w,*h)) ihu_log(L"[screen] %s: H.264 profile %u, %u x %u",map?L"map":L"main",b[1],*w,*h);
-                if(map) { keep(Begin,4); keep(b+at,k); }
+                if(!which && k && size(b+at,k,*w,*h)) ihu_log(L"[screen] %s: H.264 profile %u, %u x %u",map?L"map":L"main",b[1],*w,*h);
+                if(k && setSize+4+k<=MostSettings) { set[setSize]=set[setSize+1]=0; set[setSize+2]=(u8)(k>>8); set[setSize+3]=(u8)k; memcpy(set+setSize+4,b+at,k); setSize+=4+k; }
                 at+=k;
             }
-            if(!set) { if(at>=size_) return; sets=b[at++]; }
+            if(!which) { if(at>=size_) return; sets=b[at++]; }
         }
+        fresh=true;
     }
     void picture(const u8 *p,unsigned k) {
         if(!(*pictures)++) ihu_log(L"[screen] %s: the first picture, %u bytes",map?L"map":L"main",k);
-        if(map) for(unsigned at=0;at+4<=k;) {
-            const unsigned size_=(unsigned)p[at]<<24|p[at+1]<<16|p[at+2]<<8|p[at+3];
-            at+=4;
-            if(size_>k-at) break;
-            keep(Begin,4); keep(p+at,size_); at+=size_;
+        bool whole=false;
+        for(unsigned at=0;at+5<=k;) {
+            const unsigned part=(unsigned)p[at]<<24|p[at+1]<<16|p[at+2]<<8|p[at+3];
+            if((p[at+4]&31)==5) { whole=true; break; }
+            if(part>k-at-4) break;
+            at+=4+part;
         }
+        if(map && lost && !whole) return;
+        // Every whole picture brings the settings, so that the decoder can start at each.
+        const unsigned front=whole || fresh ? setSize : 0;
+        memcpy(unit,set,front); memcpy(unit+front,p,k);
+        if(!map) { if(shared::put(unit,front+k)) fresh=false; else ihu_log(L"[screen] main: a picture of %u bytes is left out",k); return; }
+        if(!projection::startCodes(unit,front+k,front+k)) return;
+        lost=!flow.put(unit,front+k);
+        if(lost) wantMap=1; else fresh=false;
     }
     void read() {
         const int got=sock::receive(line,buf+n,sizeof buf-n);
         if(got<=0) { ihu_log(L"[screen] %s: closed by the phone",map?L"map":L"main"); sock::close(line); line=None; n=0; return; }
-        n+=(unsigned)got;
+        n+=(unsigned)got; heard=GetTickCount();
         unsigned at=0;
         while(n-at>=128) {
             u8 *m=buf+at;
@@ -178,14 +195,6 @@ static Node *resource(unsigned id) {
     return r;
 }
 static void state(Node *to,unsigned id) { Node *s=w.add(to,w.dict()); w.set(s,"appStateID",id); if(id==1) w.set(s,"speechMode",w.minusOne()); else w.set(s,"state",w.truth(false)); }
-static void format(Node *to,unsigned type,const char *name,unsigned out,unsigned in) {
-    Node *f=w.add(to,w.dict());
-    w.set(f,"type",type); w.set(f,"audioType",name); w.set(f,"audioOutputFormats",out); if(in) w.set(f,"audioInputFormats",in);
-}
-static void latency(Node *to,unsigned type,const char *name) {
-    Node *l=w.add(to,w.dict());
-    w.set(l,"type",type); w.set(l,"inputLatencyMicros",0u); w.set(l,"outputLatencyMicros",0u); if(name) w.set(l,"audioType",name);
-}
 static Node *area(unsigned x,unsigned y,unsigned wide,unsigned high) {
     Node *a=w.dict();
     w.set(a,"widthPixels",wide); w.set(a,"heightPixels",high); w.set(a,"originXPixels",x); w.set(a,"originYPixels",y);
@@ -194,7 +203,7 @@ static Node *area(unsigned x,unsigned y,unsigned wide,unsigned high) {
 static void display(Node *to,bool map) {
     Node *d=w.add(to,w.dict());
     const unsigned wide=map?MapWidth:Width,high=map?MapHeight:Height;
-    w.set(d,"uuid",map?MapId:MainId); w.set(d,"type",map?111u:110u); w.set(d,"maxFPS",map?30u:60u);
+    w.set(d,"uuid",map?MapId:MainId); w.set(d,"type",map?111u:110u); w.set(d,"maxFPS",30u);
     w.set(d,"widthPixels",wide); w.set(d,"heightPixels",high);
     w.set(d,"widthPhysical",map?110u:129u); w.set(d,"heightPhysical",map?83u:148u);
     w.set(d,"features",10u); w.set(d,"primaryInputDevice",1u);
@@ -223,7 +232,8 @@ static void device(Node *to,const char *id,const char *name,const u8 *d,unsigned
 static char macText[18];
 static void makeMac() { const char *h="0123456789ABCDEF"; for(int i=0;i<6;i++) { macText[3*i]=h[pairing::me.mac[i]>>4]; macText[3*i+1]=h[pairing::me.mac[i]&15]; macText[3*i+2]=i<5?':':0; } }
 static const char Name[]="SensusCarPlay",Version[]="950.7.1";
-static const Big Features=0x6144540380ull;
+// Without sound: the phone keeps it, for its own speaker or the car's Bluetooth.
+static const Big Features=0x6140000180ull;
 static unsigned info() {
     w.clear();
     Node *r=w.dict();
@@ -242,15 +252,6 @@ static unsigned info() {
     w.set(e,"permanentEntity",1u); w.set(e,"resourceID",2u);
     a=w.set(m,"appStates",w.array());
     state(a,2); state(a,1); state(a,3);
-    a=w.set(r,"audioLatencies",w.array());
-    const char *names[]={0,"default","media","telephony","speechRecognition","alert"};
-    for(const char *n:names) latency(a,100,n);
-    latency(a,101,0); latency(a,101,"default"); latency(a,102,"default");
-    a=w.set(r,"audioFormats",w.array());
-    const unsigned pcm=0xffc,mono=0x554,opus=0x70000000;
-    format(a,100,"compatibility",pcm,mono); format(a,101,"compatibility",pcm,0); format(a,100,"default",pcm|opus,mono|opus);
-    format(a,100,"alert",pcm|opus,0); format(a,100,"media",0x800,0); format(a,100,"telephony",mono|opus,mono|opus);
-    format(a,100,"speechRecognition",mono|opus,mono|opus); format(a,101,"default",pcm|opus,0); format(a,102,"media",0x400000,0);
     a=w.set(r,"extendedFeatures",w.array());
     w.add(a,w.text("vocoderInfo")); w.add(a,w.text("enhancedRequestCarUI"));
     a=w.set(r,"displays",w.array());
@@ -330,23 +331,45 @@ static bool command(const char *type,Node *params) {
     if(!n || !send(events.line,events.c,t,message,n)) return false;
     return true;
 }
-static unsigned mapAsked,mapTries;
+static bool wholePicture(const char *id) { w.clear(); Node *p=w.dict(); w.set(p,"uuid",id); return command("forceKeyFrame",p); }
+// The finger, as the first device in info() describes it: two fingers of six bytes, one is used
+static bool finger(unsigned v) {
+    if(events.line==None) return false;
+    const unsigned x=v&1023,y=v>>10&1023;
+    const u8 report[12]={0,(u8)(v>>20&1),(u8)x,(u8)(x>>8),(u8)y,(u8)(y>>8),1};
+    static Text t; t.n=0;
+    w.clear();
+    Node *r=w.dict();
+    w.set(r,"type","hidSendReport"); w.set(r,"uuid","2a2a2a2a"); w.set(r,"hidReport",w.data(report,sizeof report));
+    const unsigned n=w.finish(r,message,sizeof message);
+    t.add("POST /command RTSP/1.0\r\nContent-Type: "); t.add(ListType); t.add("\r\nContent-Length: "); t.add(n); t.add("\r\nCSeq: "); t.add(++events.cseq); t.add("\r\n\r\n");
+    return n && send(events.line,events.c,t,message,n);
+}
+static unsigned fingersDone;
+static void fingers() {
+    const unsigned to=__atomic_load_n(&shared::area->fingers,__ATOMIC_ACQUIRE);
+    if(to-fingersDone>64) fingersDone=to-64;
+    while(fingersDone!=to) {
+        const unsigned v=shared::area->finger[fingersDone++%64];
+        // Of a row of moves only the last one counts.
+        if(fingersDone!=to && (v>>20&3)==3 && (shared::area->finger[fingersDone%64]>>20&3)==3) continue;
+        finger(v);
+    }
+}
+static unsigned mapAsked,mapTries,keyAt[2];
 static void askMap() {
     w.clear();
     Node *p=w.dict();
     w.set(p,"uuid",MapId); w.set(p,"url",MapUrl);
     const bool shown=command("showUI",p);
-    w.clear();
-    p=w.dict();
-    w.set(p,"uuid",MapId);
-    const bool key=command("forceKeyFrame",p);
+    const bool key=wholePicture(MapId);
     ihu_log(L"[events] asked for the map: %u %u",shown,key);
     mapAsked=GetTickCount(); ++mapTries;
 }
 static void onEvents() {
     const int got=sock::receive(events.line,events.box+events.n,sizeof events.box-events.n);
     if(got<=0) { ihu_log(L"[events] closed by the phone"); endEvents(); return; }
-    events.n+=(unsigned)got;
+    events.n+=(unsigned)got; heard=GetTickCount();
     if(!events.c.open(events.box,events.n,events.plain,events.pn,sizeof events.plain)) { ihu_log(L"[events] cannot be opened"); endEvents(); return; }
     Request r; unsigned taken; int e;
     while((e=parse(events.plain,events.pn,r,taken))==1) {
@@ -361,7 +384,7 @@ struct Sounds { unsigned type,rate; };
 static Sounds sounds[3];
 struct Line {
     S line; Address from; pairing::Cipher c; pairing::Setup setup; pairing::Verify verify;
-    u8 box[32768],plain[1<<17]; unsigned n,pn; bool good;
+    u8 box[32768],plain[1<<17]; unsigned n,pn,heardAt; bool good;
     void end();
     bool session(const Request &r);
     bool handle(const Request &r);
@@ -373,6 +396,7 @@ static Line *owner;
 static void endSession() {
     if(owner) ihu_log(L"[session] ends: main %u pictures, map %u",status->main,status->map);
     owner=0;
+    status->now=0;
     screen[0].end(); screen[1].end(); endEvents();
     memset(sounds,0,sizeof sounds);
     clock_.phone=Address{}; mapAsked=mapTries=0;
@@ -420,7 +444,7 @@ bool Line::session(const Request &r) {
         return list(r,out);
     }
     endSession();
-    owner=this; ++status->session;
+    owner=this; ++status->session; heard=GetTickCount();
     const Ref offered=p.get(root,"features");
     bool second=false;
     for(unsigned i=0;i<p.items(offered) && i<40;i++) {
@@ -455,7 +479,7 @@ bool Line::handle(const Request &r) {
     const bool pairSetup=ends(r.path,r.pathSize,"/pair-setup"),pairVerify=ends(r.path,r.pathSize,"/pair-verify"),auth=ends(r.path,r.pathSize,"/auth-setup"),about=ends(r.path,r.pathSize,"/info");
     if(!c.on && !pairSetup && !pairVerify && !auth && !about && !begins(r.method,r.methodSize,"OPTIONS")) { ihu_log(L"[control] refused before pairing"); return answer(line,c,r,470,0,0,0); }
     if(begins(r.method,r.methodSize,"SETUP")) return session(r);
-    if(begins(r.method,r.methodSize,"RECORD")) { status->live=1; return answer(line,c,r,200,0,0,0); }
+    if(begins(r.method,r.methodSize,"RECORD")) { status->live=status->now=1; return answer(line,c,r,200,0,0,0); }
     if(begins(r.method,r.methodSize,"TEARDOWN")) {
         static plist::Reader p;
         const bool read=p.open(r.body,r.size);
@@ -512,7 +536,7 @@ void Line::read() {
     if(sizeof box==n) { end(); return; }
     const int got=sock::receive(line,box+n,sizeof box-n);
     if(got<=0) { ihu_log(L"[control] closed by the phone"); end(); return; }
-    n+=(unsigned)got;
+    n+=(unsigned)got; heard=heardAt=GetTickCount();
     bool ok=true;
     if(c.on) ok=c.open(box,n,plain,pn,sizeof plain);
     else if(pn+n>sizeof plain) ok=false;
@@ -544,7 +568,15 @@ static void step(unsigned ms) {
     if(n<0) { ihu_log(L"[net] waiting: %d",sock::fault()); Sleep(200); }
     const unsigned t=GetTickCount();
     if(clock_.phone.b[0] && t-clock_.last>=1000) askTime();
-    if(events.line!=None && status->live && screen[0].wanted && !status->map && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
+    if(events.line!=None && status->now && screen[0].wanted && !screen[1].count && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
+    if(events.line!=None && status->now) {
+        fingers();
+        unsigned *want[2]={&shared::area->wantMain,&wantMap};
+        for(unsigned i=0;i<2;i++) if(screen[i].line!=None && *want[i] && t-keyAt[i]>1000) { *want[i]=0; keyAt[i]=t; wholePicture(i?MapId:MainId); }
+    } else fingersDone=shared::area->fingers;
+    // A cable that is pulled out says nothing. The phone answers for the clock every second.
+    if(owner && t-heard>5000) { ihu_log(L"[session] the phone is silent"); owner->end(); }
+    for(Line &l:lines) if(l.line!=None && &l!=owner && t-l.heardAt>30000) { ihu_log(L"[control] an idle line is closed"); l.end(); }
     if(n<=0) return;
     // What is open first: a new line may take the place of an old one.
     for(unsigned i=0;i<Lines;i++) if(ready[Doors+i] && lines[i].line==list[Doors+i]) lines[i].read();
@@ -564,7 +596,7 @@ static void step(unsigned ms) {
             for(Line &k:lines) if(k.line==None) l=&k;
             ++status->joined;
             ihu_log(L"[control] the phone joins, %u",status->joined);
-            if(l) { l->line=s; l->from=from; } else sock::close(s);
+            if(l) { l->line=s; l->from=from; l->heardAt=GetTickCount(); } else sock::close(s);
         } else if(i==Events) {
             if(!events.wanted || events.line!=None) { sock::close(s); continue; }
             events.line=s; events.n=events.pn=events.cseq=0;

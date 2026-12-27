@@ -33,14 +33,21 @@ Item {
     property int mapWidth: 0
     property int mapHeight: 0
     property int exported: 0
+    property int now: 0
+    property int playing: 0
+    property int mainError: 0
+    property int mapDecoder: 0
+    property int mapDrawn: 0
+    property int mapDisplay: 0
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
     property string guide: running===4 ? "Odbiornik nie wystartował." :
         running===3 ? "Odbiornik przerwał pracę. Zapisz raport na pendrive." :
-        running===2 ? (mapPictures ? "Mapa dotarła osobnym obrazem!" : live ? "Połączono, ale bez osobnej mapy." : joined ? "iPhone wszedł, ale nie skończył łączenia." : phone ? "iPhone jest, ale się nie połączył." : problem ? "Odbiornik nie mógł zacząć." : "Radio nie zobaczyło iPhone’a.")+(exported===1 ? " Raport jest na pendrive." : " Zapisz raport na pendrive.") :
+        running===2 ? (problem ? "Odbiornik nie mógł zacząć." : live ? "Rozłączono." : joined ? "iPhone wszedł, ale nie skończył łączenia." : phone ? "iPhone jest, ale się nie połączył." : "Radio nie zobaczyło iPhone’a.")+(exported===1 ? " Raport jest na pendrive." : " Zapisz raport na pendrive.") :
         running===1 ? (step<2 ? "Przygotowuję odbiornik. Jeszcze nie podłączaj iPhone’a." :
-                       live ? "iPhone połączony z nami. Poczekaj." :
+                       now ? (mainError ? "iPhone połączony, ale środkowy obraz nie działa. Zatrzymaj i zapisz raport." : "iPhone połączony.") :
+                       live ? "iPhone się rozłączył. Podłącz go ponownie albo zatrzymaj odbiornik." :
                        joined ? "iPhone się łączy. Odblokuj go i zgódź się na CarPlay." :
                        phone ? "Wołam iPhone’a. Odblokuj go i zgódź się na CarPlay." :
                                "Teraz odblokuj iPhone’a i podłącz go kablem.") :
@@ -56,8 +63,8 @@ Item {
         row("Parowanie", verified===1, verified===2 || paired===2, "gotowe", "odrzucone"),
         row("Autoryzacja Apple", chip>0 && chip<65536, chip>=65536, "podpisane", "układ nie podpisał"),
         row("Drugi ekran", offers===1, offers===2, "iPhone go obsługuje", "iPhone go nie zna"),
-        row("Obraz na środek", mainPictures, false, mainWidth+" × "+mainHeight+"   •   "+mainPictures, ""),
-        row("Mapa na zegary", mapPictures, false, mapWidth+" × "+mapHeight+"   •   "+mapPictures, "")
+        row("Obraz na środek", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "błąd "+mainError),
+        row("Mapa na zegarach", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "narysowana   •   "+mapDrawn, mapDisplay ? "błąd ekranu "+mapDisplay : "błąd dekodera "+(mapDecoder&65535))
     ]
     Rectangle {
         id: pane
@@ -73,7 +80,7 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.2.3"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.3.0"
         }
         Text {
             id: help
@@ -115,10 +122,30 @@ Item {
                     color: !tap.enabled ? "#2b4352" : index ? "#ffe494" : "#44dec4"
                     Text {
                         anchors.centerIn: parent; font.pixelSize: 26; color: tap.enabled ? "#07131d" : "#9db6c4"
-                        text: index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Łączę…" : running ? "Połącz ponownie" : "Połącz"
+                        text: index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Zatrzymaj" : running ? "Połącz ponownie" : "Połącz"
                     }
-                    MouseArea { id: tap; anchors.fill: parent; enabled: index ? over : running!==1; onClicked: root.probe(index+1) }
+                    MouseArea { id: tap; anchors.fill: parent; enabled: index ? over : running!==1 || step>1; onClicked: root.probe(index ? 2 : running===1 ? 3 : 1) }
                 }
+            }
+        }
+        // The host draws the phone's picture over this.
+        Rectangle {
+            objectName: "carplay"
+            anchors.fill: parent; visible: playing && full; color: "black"
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Czekam na obraz z iPhone’a" }
+            MouseArea {
+                anchors.fill: parent; preventStealing: true
+                // One number: x, y, 1 the finger is down, 2 it moves
+                function tell(m,bits) {
+                    var x=Math.max(0,Math.min(747,Math.floor(m.x*748/width))), y=Math.max(0,Math.min(855,Math.floor(m.y*856/height)));
+                    root.probe(0x1000000+x+y*1024+bits*0x100000);
+                }
+                property int lastX: 0
+                property int lastY: 0
+                onPressed: { lastX=mouse.x; lastY=mouse.y; tell(mouse,1) }
+                onPositionChanged: { lastX=mouse.x; lastY=mouse.y; tell(mouse,3) }
+                onReleased: tell(mouse,0)
+                onCanceled: tell({x:lastX,y:lastY},0)
             }
         }
     }

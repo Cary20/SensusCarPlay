@@ -8,3 +8,4 @@ for f in third_party/bearssl/src/{int,hash,kdf,mac,codec,symcipher,ec,rand}/*.c;
 clang $F -g -fsanitize=address,undefined -c src/crypto.c -o "$T/crypto.o"
 clang++ -std=c++17 -O1 -g -Wall -Wno-unused-function -fsanitize=address,undefined -Itests/fake tests/host.cpp "$T/crypto.o" "$T"/br/*.o -o "$T/host"
 clang++ -std=c++17 -O1 -g -w -fsanitize=address,undefined -fno-sanitize=function -Itests/fake tests/receiver.cpp "$T/crypto.o" "$T"/br/*.o -o "$T/receiver"
+clang++ -std=c++17 -O1 -g -w -fsanitize=address,undefined -fno-sanitize=function -Itests/fake tests/decoder.cpp -o "$T/decoder"

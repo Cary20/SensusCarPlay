@@ -185,6 +185,8 @@ static DWORD run(void*) {
                 Sleep(1000);
             }
         }
+        // A phone that has been here and left is asked again after a while.
+        if(joined) { tries=1; pause=3000; asked=GetTickCount(); }
         if(stage==5 && !joined && tries<40 && (!tries || GetTickCount()-asked>pause)) {
             ++tries;
             const bool yes=ask(part ? factory : pairing::me.mac);

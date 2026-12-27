@@ -24,13 +24,14 @@ view.show()
 if not testing:
     sys.exit(app.exec())
 good = dict(running=2, ms=70000, step=6, problem=0, wall=1, shownToPhone=1, phone=1, asked=200, joined=2, paired=1, verified=1, chip=1, session=1, offers=1, live=1,
-            mainPictures=1234, mainWidth=748, mainHeight=856, mapPictures=456, mapWidth=640, mapHeight=480, exported=1)
+            mainPictures=1234, mainWidth=748, mainHeight=856, mapPictures=456, mapWidth=640, mapHeight=480, exported=1, now=0, playing=0, mainError=0, mapDecoder=0, mapDrawn=450, mapDisplay=0)
 states = {
     'start': dict(),
     'plug': dict(running=1, ms=9000, step=2, wall=1, shownToPhone=1),
     'call': dict(running=1, ms=19000, step=3, wall=1, shownToPhone=1, phone=1, asked=1),
     'good': good,
-    'bad': dict(running=2, ms=180000, step=6, wall=5, shownToPhone=65536+100, phone=1, asked=404, joined=1, verified=2, chip=65536, offers=2, exported=2),
+    'bad': dict(running=2, ms=180000, step=6, wall=5, shownToPhone=65536+100, phone=1, asked=404, joined=1, verified=2, chip=65536, offers=2, exported=2, mainError=130, mapDecoder=65666),
+    'play': dict(running=1, ms=20000, step=5, wall=1, shownToPhone=1, phone=1, asked=200, joined=1, verified=1, chip=1, session=1, offers=1, live=1, now=1, playing=1),
 }
 def find(item, name):
     for child in item.childItems():
@@ -53,8 +54,15 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
         QTest.qWait(60)
         assert view.grabWindow().save(str(base/f'out/{name}-{"full" if full else "tile"}.png'))
         if full:
-            calls.clear(); press('button0'); press('button1')
-            assert calls == {'start': [1], 'plug': [], 'call': [], 'good': [1, 2], 'bad': [1, 2]}[name], (name, calls)
+            calls.clear()
+            if name == 'play':
+                a, b = QPoint(10+100, 56+200), QPoint(10+300, 56+500)
+                QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, a); QTest.mouseMove(view, b); QTest.qWait(30); QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, b)
+                told = [((c & 1023), c >> 10 & 1023, c >> 20) for c in calls]
+                assert told[0] == (100, 200, 17) and told[-1] == (300, 500, 16) and (300, 500, 19) in told, told
+                continue
+            press('button0'); press('button1')
+            assert calls == {'start': [1], 'plug': [3], 'call': [3], 'good': [1, 2], 'bad': [1, 2]}[name], (name, calls)
             for i in range(9):
                 row = find(root, f'row{i}')
                 assert row.property('text') and row.width() < 470, (name, i, row.property('text'), row.width())

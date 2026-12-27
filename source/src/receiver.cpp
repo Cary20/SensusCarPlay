@@ -10,7 +10,8 @@ static unsigned begun;
 #include "chip.h"
 #include "wall.h"
 #include "finder.h"
-#include "probe.h"
+#include "decoder.h"
+#include "dim.h"
 #include "export.h"
 using namespace check;
 static Status status;
@@ -51,6 +52,18 @@ static bool selfTest() {
     ihu_log(L"[receiver] sums %u, signature %u ms, pairing key %u, all %u ms",good,signedAt-t,started,GetTickCount()-t);
     return good && started;
 }
+// ---- the map's way into the decoder
+static volatile unsigned over;
+static bool mapOver() { return over; }
+static bool mapPaused() { return false; }
+static const u8 *mapPeek(unsigned &n,unsigned &w,unsigned &h,bool) {
+    const u8 *p=session::flow.peek(n);
+    if(!p) return 0;
+    if(projection::inspect(p,n).mask&projection::NalSps) { const auto s=projection::pictureSize(p,n); w=(unsigned)s.w; h=(unsigned)s.h; }
+    return p;
+}
+static void mapPop() { session::flow.pop(); }
+static void mapWant() { session::wantMap=1; }
 static unsigned openWall() {
     unsigned e=wall::open();
     if(e) return e;
@@ -75,58 +88,55 @@ extern "C" int ihu_main(void) {
     SetLastError(0);
     CreateMutexW(0,FALSE,L"SensusCarPlayReceiverRun");
     if(GetLastError()==183) return 1;
-    path(file,base,L"mapa.h264");
-    DeleteFileW(file);
     path(file,base,L"odbiornik.txt");
     DeleteFileW(file);
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 0.2.3");
+    ihu_log(L"[receiver] SensusCarPlay 0.3.0");
     status.magic=Magic; status.run=begun; status.step=StepStart;
-    save(base,status);
-    if(!sock::start()) status.problem=1;
+    if(!shared::open()) status.problem=5;
+    else { shared::clear(); shared::area->stop=shared::area->wantMain=0; shared::area->status=status; }
+    if(status.problem) ;
+    else if(!sock::start()) status.problem=1;
     else if(!pairing::begin() || !selfTest()) status.problem=2;
     else if(!session::openDoors()) status.problem=3;
-    HANDLE thread=0,watch=0;
+    HANDLE thread[3]={};
     if(!status.problem) {
         const u8 *at=0;
         pairing::certificate(at);
         const unsigned e=openWall();
         status.wall=e ? e : 1;
         session::begin(status);
+        hw::source={mapOver,mapPaused,mapPeek,mapPop,mapWant};
         finder::status=&status; finder::door=session::port[session::Control];
-        thread=CreateThread(0,0,finder::run,0,0,0);
-        watch=CreateThread(0,0,probe::run,0,0,0);
-        unsigned saved=0,liveAt=0,mapAt=0;
-        for(;;) {
-            session::step(100);
-            probe::scope=finder::card>=10000000u ? finder::card-10000000u : finder::card;
-            const unsigned ms=GetTickCount()-begun;
+        DWORD (*const work[3])(void*)={finder::run,hw::run,dim::run};
+        for(int i=0;i<3;i++) if(!(thread[i]=CreateThread(0,0,work[i],0,0,0))) ihu_log(L"[receiver] no thread %d, error %u",i,GetLastError());
+        while(!shared::area->stop) {
+            // A finger must not wait.
+            session::step(status.now ? 10 : 100);
+            const unsigned t=GetTickCount();
             finder::joined=session::lines[0].line!=sock::None || session::lines[1].line!=sock::None || session::lines[2].line!=sock::None;
-            if(status.live && !liveAt) liveAt=ms;
-            if(status.map && !mapAt) mapAt=ms;
-            status.step=status.live ? StepLive : status.joined ? StepJoined : status.phone ? StepPhone : StepWait;
-            status.ms=ms;
-            if(ms-saved>=1000) { saved=ms; save(base,status); }
-            // Both screens for a while, or enough waiting for the second one.
-            if(ms>=Seconds*1000u || (mapAt && status.main && ms-mapAt>15000) || (liveAt && ms-liveAt>50000)) break;
+            if(session::screen[1].line!=sock::None) dim::lastAt.put(session::heard);
+            status.step=status.now ? StepLive : status.joined ? StepJoined : status.phone ? StepPhone : StepWait;
+            status.ms=t-begun;
+            status.decoded=hw::motion.decoded.get(); status.decoder=hw::ended.get(); status.drawn=dim::drawn; status.display=dim::code;
+            shared::area->status=status;
         }
-        finder::stop=probe::stop=1;
+        ihu_log(L"[receiver] stopped by the app");
+        finder::stop=over=1;
         session::finish();
-        WaitForSingleObject(thread,8000);
-        WaitForSingleObject(watch,8000);
-        CloseHandle(thread);
-        CloseHandle(watch);
+        if(!dim::finished) dim::finished=1;
+        // The display first: it is wiped before anything else goes.
+        for(int i=2;i>=0;i--) if(thread[i]) { if(WaitForSingleObject(thread[i],8000)) ihu_log(L"[receiver] thread %d does not end",i); CloseHandle(thread[i]); }
         wall::close();
-        const unsigned kept=session::sampled<=session::Sample ? session::sampled : session::Sample;
-        if(kept) writeFile(base,L"mapa.h264",session::sample,kept);
     }
     ihu_log(L"[receiver] end: problem %u, wall %x, shown %x, phone %u, asked %u, joined %u, paired %u, verified %u, chip %x",
             status.problem,status.wall,status.shown,status.phone,status.asked,status.joined,status.paired,status.verified,status.chip);
     ihu_log(L"[receiver] sessions %u, second screen %u, live %u, events %u, main %u (%u x %u), map %u (%u x %u), broken %u, sound %u",
             status.session,status.offers,status.live,status.events,status.main,status.mainWidth,status.mainHeight,status.map,status.mapWidth,status.mapHeight,status.broken,status.audio);
+    ihu_log(L"[receiver] map: decoded %u, decoder %x, drawn %u, display %u, dropped %u",status.decoded,status.decoder,status.drawn,status.display,session::flow.dropped);
     status.exported=stick::run(base);
     status.step=StepDone;
-    save(base,status);
+    if(shared::area) shared::area->status=status;
     return 0;
 }

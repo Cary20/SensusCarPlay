@@ -12,7 +12,10 @@ void operator delete(void *) noexcept {}                 /* Qt objects here live
 void operator delete(void *, unsigned int) noexcept {}
 
 static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000E7\app\" and the folder above it */
-#include "status.h"
+#include "shared.h"
+#include "decoder.h"
+#include "paint.h"
+#include "input.h"
 #include "export.h"
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 
@@ -63,6 +66,29 @@ static void describe(bool collapsed)
   ivi.describe(sysui, &s[0], &s[1], &s[2], 0, 0, 0, 0, 0);
 }
 
+// ---- the middle screen's way into the decoder
+static hw::Counter watching;                             // the app is on the screen, whole, and a session is on
+alignas(8) static unsigned char work[projection::LiveInput::Room+projection::Queue::Capacity];
+static projection::LiveInput input(work);
+static bool resumed=true;
+static bool never() { return false; }
+static bool mainPaused() { if(watching.get()) return false; resumed=true; return true; }
+static void mainWant() { shared::area->wantMain=1; }
+static const hw::Byte *mainPeek(hw::U &n,hw::U &w,hw::U &h,bool) {
+  if(resumed) { resumed=false; input.attach(shared::area); mainWant(); }
+  if(!input.step(GetTickCount())) return 0;
+  n=input.size;
+  if(projection::inspect(input.data,n).mask&projection::NalSps) { w=(unsigned)input.w; h=(unsigned)input.h; }
+  return input.data;
+}
+static void mainPop() { input.prepared=false; }
+static void startDecoder() {
+  hw::ended.put(0); hw::broken.put(0); resumed=true;
+  hw::source={never,mainPaused,mainPeek,mainPop,mainWant};
+  HANDLE h=CreateThread(0,0,hw::run,0,0,0);
+  if(h) CloseHandle(h); else { ihu_log(L"[host] no thread for the decoder, error %u",GetLastError()); hw::ended.put(0x10000|116); }
+}
+
 /* ---- the object that gets Qt's signals ---- */
 
 // Qt 5.1 metadata: last two slots take an int and no arguments respectively.
@@ -108,27 +134,39 @@ public:
       {"ms",seen.ms},{"step",seen.step},{"problem",seen.problem},{"wall",seen.wall},{"shownToPhone",seen.shown},{"phone",seen.phone},{"asked",seen.asked},
       {"joined",seen.joined},{"paired",seen.paired},{"verified",seen.verified},{"chip",seen.chip},{"session",seen.session},{"offers",seen.offers},{"live",seen.live},
       {"mainPictures",seen.main},{"mainWidth",seen.mainWidth},{"mainHeight",seen.mainHeight},{"mapPictures",seen.map},{"mapWidth",seen.mapWidth},{"mapHeight",seen.mapHeight},
-      {"exported",seen.exported}};
+      {"exported",seen.exported},{"now",seen.now},{"mapDecoder",seen.decoder},{"mapDrawn",seen.drawn},{"mapDisplay",seen.display}};
     for(auto &v:all) set(v.name,(int)v.value);
   }
   void readStatus() {
     const DWORD now=GetTickCount();
     if(running>1 || now-readAt<500) return;
     readAt=now;
-    check::Status s;
-    if(check::load(g_base,s) && (s.run!=seen.run || s.ms!=seen.ms || s.step!=seen.step)) {
+    const check::Status s=shared::area ? shared::area->status : check::Status{};
+    if(s.magic==check::Magic && (s.run!=seen.run || s.ms!=seen.ms || s.step!=seen.step)) {
       const bool first=!seen.magic;
       seen=s; changedAt=now; publish();
       if(s.step==check::StepDone) state(2); else if(running!=1 && !first) state(1);
     }
     if(running==1 && now-changedAt>15000) state(3);
   }
+  // The picture of the middle screen: on as long as there is somebody to see it.
+  void watch() {
+    const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    if(on!=(watching.get()!=0)) { watching.put(on); hw::motion.takes.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
+    if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
+    const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
+    if(bad!=mainError) { mainError=bad; set("mainError",bad); }
+  }
+  int mainError=0;
   void onProbe(int what) {
+    if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(what==2) { set("exported",(int)stick::run(g_base)); return; }
+    if(what==3) { if(shared::area) shared::area->stop=1; return; }
     if(what!=1 || running==1) return;
     wchar_t path[320];
-    check::path(path,g_base,L"check.bin");
-    DeleteFileW(path);
+    if(!shared::area) { state(4); return; }
+    if((hw::ended.get() && hw::ended.get()!=(0x10000|114)) || hw::broken.get()) { if(hw::ended.get()) startDecoder(); else hw::broken.put(0); }
+    shared::area->status=check::Status{};
     seen=check::Status{};
     publish();
     wsprintfW(path,L"%sSensusCarPlayReceiver.exe",g_dir);
@@ -138,6 +176,7 @@ public:
   }
   void begin() {
     set("nativeHost",1);
+    if(shared::open()) startDecoder();
     readStatus();
     if(!sysui) return;
     look();
@@ -148,6 +187,7 @@ public:
 protected:
   void timerEvent(QTimerEvent *) override {
     readStatus();
+    watch();
     if (settle > 0) {                                    /* the unit may settle the place a little after its signal */
       settle--;
       if (settle % 12 == 0 && sysui) look();
@@ -198,6 +238,7 @@ private:
         set("placeHeight", place.h);
         set("banner", banner);
         set("full", l.state == FULL);
+        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, place.w, place.h };
       }
     }
     if (visible == shown) return;
@@ -227,6 +268,7 @@ static void tile_metacall(QObject *o, QMetaObject::Call c, int id, void **a)
     case 2: t->onFrame(); break;
     case 3: t->onFull(); break;
     case 4: t->onProbe(*(int*)a[1]); break;
+    case 5: if(const unsigned e=hw::paint()) if(!hw::broken.get()) { hw::broken.put(e); ihu_log(L"[host] the picture cannot be drawn: %u",e); } break;
   }
 }
 
@@ -306,6 +348,8 @@ extern "C" int ihu_main(void)
   if (view->rootObject()) link(view->rootObject(), "2wantsFullScreen()", shell, "1onFull()");
   else return 1;
   link(view->rootObject(),"2probe(int)",shell,"1onProbe(int)");
+  // Before the pictures are swapped, on the thread that draws.
+  QObject::connect(reinterpret_cast<QObject*>(view),"2afterRendering()",shell,"1onDraw()",Qt::DirectConnection);
   if (!hmi) return 2;
   shell->begin();
   ihu_log(L"[host] running");

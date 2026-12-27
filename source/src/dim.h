@@ -1,0 +1,173 @@
+#pragma once
+// The CarPlay picture on the driver display. On IHU 3.2 GraphicsLib.dll keeps a
+// table of planes: number 1 is the 640x480 place where the navigation draws its
+// map. The place is wiped and given back when the phone is not heard for three
+// seconds, so that an old map never stays in front of the driver.
+namespace dim {
+using U=unsigned;
+using hw::motion;
+enum : U { W=640, H=480, Quiet=3000, Again=250 };
+struct Surface { int w,h,zero; U shown,back,more[11]; };
+struct Window { int w,h; U first,second; int spare[8]; };       // EGL keeps its address
+static Window window;
+static volatile U finished,drawn,code;
+
+// The phone draws for this very size. Read from photos of a V90: the gauges cover the
+// sides, so everything between 88 and 552 is seen, from line 34 to 404. The phone is told
+// so (safeArea in session.h); the picture goes under the gauges and ends at those lines.
+enum : U { Top=34, Lines=370 };
+static hw::Counter lastAt;                                // when the phone was last heard, with a map open
+static U draw() {
+    HANDLE g=LoadLibraryW(L"GraphicsLib.dll"),e=LoadLibraryW(L"libEGL.dll"),s=LoadLibraryW(L"libGLESv2.dll");
+    if(!g || !e || !s) return 1;
+#define DIM_FN(lib,prefix,n,r,...) auto n=(r(*)(__VA_ARGS__))GetProcAddressW(lib,prefix L## #n); if(!n) { ihu_log(L"[dim] missing " L## #n); return 2; }
+#define DIM_G(n,r,...) DIM_FN(g,L"NGFX_",n,r,__VA_ARGS__)
+#define DIM_E(n,r,...) DIM_FN(e,L"egl",n,r,__VA_ARGS__)
+#define DIM_L(n,r,...) DIM_FN(s,L"gl",n,r,__VA_ARGS__)
+    DIM_G(GetSurfaceInfo,void,int,U,Surface*)
+    DIM_G(Show,void,U)
+    DIM_E(GetDisplay,void*,void*)
+    DIM_E(Initialize,U,void*,int*,int*)
+    DIM_E(GetError,int,void)
+    DIM_E(ChooseConfig,U,void*,const int*,void**,int,int*)
+    DIM_E(CreateContext,void*,void*,void*,void*,const int*)
+    DIM_E(DestroyContext,U,void*,void*)
+    DIM_E(CreateWindowSurface,void*,void*,void*,void*,const int*)
+    DIM_E(DestroySurface,U,void*,void*)
+    DIM_E(MakeCurrent,U,void*,void*,void*,void*)
+    DIM_E(SwapInterval,U,void*,int)
+    DIM_E(SwapBuffers,U,void*,void*)
+    DIM_L(CreateProgram,U,void)
+    DIM_L(CreateShader,U,U)
+    DIM_L(ShaderSource,void,U,int,const char**,const int*)
+    DIM_L(CompileShader,void,U)
+    DIM_L(AttachShader,void,U,U)
+    DIM_L(BindAttribLocation,void,U,U,const char*)
+    DIM_L(LinkProgram,void,U)
+    DIM_L(GetProgramiv,void,U,U,int*)
+    DIM_L(UseProgram,void,U)
+    DIM_L(GetUniformLocation,int,U,const char*)
+    DIM_L(Uniform1i,void,int,int)
+    DIM_L(ActiveTexture,void,U)
+    DIM_L(PixelStorei,void,U,int)
+    DIM_L(TexSubImage2D,void,U,int,int,int,int,int,U,U,const void*)
+    DIM_L(GenTextures,void,int,U*)
+    DIM_L(BindTexture,void,U,U)
+    DIM_L(TexParameteri,void,U,U,int)
+    DIM_L(TexImage2D,void,U,int,int,int,int,int,U,U,const void*)
+    DIM_L(Viewport,void,int,int,int,int)
+    DIM_L(VertexAttribPointer,void,U,int,U,unsigned char,int,const void*)
+    DIM_L(EnableVertexAttribArray,void,U)
+    DIM_L(DrawArrays,void,U,int,int)
+    DIM_L(Clear,void,U)
+    DIM_L(Enable,void,U)
+    DIM_L(Disable,void,U)
+    DIM_L(Scissor,void,int,int,int,int)
+    DIM_L(Finish,void,void)
+    auto glError=(U(*)(void))GetProcAddressW(s,L"glGetError"); if(!glError) return 2;
+#undef DIM_L
+#undef DIM_E
+#undef DIM_G
+#undef DIM_FN
+    static Surface at;
+    at=Surface{};
+    GetSurfaceInfo(0,1,&at);
+    if(at.w!=W || at.h!=H || !at.shown || !at.back || at.shown==at.back || at.shown==~0u || at.back==~0u || ((at.shown|at.back)&15)) return 3;
+    void *display=GetDisplay(0);
+    if(!display || !Initialize(display,0,0)) return 4;
+    const int want[]={0x3020,32,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3033,4,0x3040,4,0x3038},two[]={0x3098,2,0x3038};
+    void *config=0; int n=0;
+    if(!ChooseConfig(display,want,&config,1,&n) || n<1) return 5;
+    void *context=CreateContext(display,config,0,two);
+    if(!context) return 6;
+    window=Window{W,H,at.shown,at.back,{}};
+    void *surface=CreateWindowSurface(display,config,&window,0);
+    U code=0,frames=0,same=0,last=0;
+    if(!surface || !MakeCurrent(display,surface,surface,context)) code=7;
+    else {
+        SwapInterval(display,1);
+        const char *vertex="attribute highp vec2 p; varying highp vec2 v; void main(){v=p*vec2(.5,-.5)+.5;gl_Position=vec4(p,0.,1.);}";
+        // The phone sends full range, BT.601.
+        const char *parts[]={vertex,
+            "precision mediump float; varying highp vec2 v; uniform sampler2D a,b; void main(){float y=texture2D(a,v).r;"
+            "vec2 c=texture2D(b,v).ra-.50196; gl_FragColor=vec4(y+1.402*c.y,y-.344*c.x-.714*c.y,y+1.772*c.x,1.);}"};
+        U program=CreateProgram(),texture[2]={};
+        for(U k=0;k<2;k++) { U part=CreateShader(k?0x8B30:0x8B31); ShaderSource(part,1,parts+k,0); CompileShader(part); AttachShader(program,part); }
+        BindAttribLocation(program,0,"p"); LinkProgram(program);
+        int linked=0; GetProgramiv(program,0x8B82,&linked);
+        if(!linked) code=8;
+        else {
+            UseProgram(program);
+            Uniform1i(GetUniformLocation(program,"a"),0); Uniform1i(GetUniformLocation(program,"b"),1);
+            GenTextures(2,texture);
+            PixelStorei(0xCF5,1);
+            for(U i=0;i<2;i++) {
+                ActiveTexture(0x84C0+i); BindTexture(0xDE1,texture[i]);
+                for(U k=0;k<4;k++) TexParameteri(0xDE1,0x2800+k,k<2?0x2601:0x812F);
+            }
+            static const float corners[]={-1,-1,1,-1,-1,1,1,1};
+            EnableVertexAttribArray(0); VertexAttribPointer(0,2,0x1406,0,0,corners);
+            U width=0,height=0,at_=0;
+            bool on=false;
+            motion.takes.put(1);
+            while(!code && !finished) {
+                const bool fresh=motion.ready.get();
+                const U now=GetTickCount();
+                if(on && !fresh && now-lastAt.get()>Quiet) {
+                    on=false;
+                    Disable(0xC11);
+                    for(U k=0;k<3 && !code;k++) { Clear(0x4000); if(!SwapBuffers(display,surface)) code=9; }
+                    ihu_log(L"[dim] phone not heard, display given back after %u frames",frames);
+                    continue;
+                }
+                // A map that stands still is drawn again: the navigation uses the same place.
+                if(!fresh && !(on && now-at_>Again)) { Sleep(3); continue; }
+                at_=now;
+                GetSurfaceInfo(0,1,&at);
+                if(on && at.shown==last) ++same;
+                last=at.shown;
+                if(fresh) {
+                    const U vw=motion.vw,vh=motion.vh;
+                    for(U i=0;i<2;i++) {
+                        const U format=i?0x190A:0x1909;
+                        ActiveTexture(0x84C0+i);
+                        if(width!=vw || height!=vh) TexImage2D(0xDE1,0,format,vw>>i,vh>>i,0,format,0x1401,0);
+                        TexSubImage2D(0xDE1,0,0,0,vw>>i,vh>>i,format,0x1401,motion.pixels+i*vw*vh);
+                    }
+                    width=vw; height=vh;
+                }
+                Disable(0xC11); Clear(0x4000);
+                Viewport(0,0,W,H);
+                Scissor(0,(int)(H-Top-Lines),W,Lines); Enable(0xC11);
+                DrawArrays(5,0,4);
+                if(frames%30==0) Show(1);       // the navigation switches the plane off when it has no map
+                const bool ok=SwapBuffers(display,surface);
+                if(fresh) motion.ready.put(0);
+                if(!ok) { code=9; break; }
+                if(!on) ihu_log(L"[dim] map %u x %u on the driver display, GL error %u",width,height,glError());
+                on=true;
+                drawn=++frames;
+            }
+            motion.takes.put(0);
+            Disable(0xC11);
+            // Transparent again. Never NGFX_Hide: the navigation uses the same switch.
+            for(U k=0;k<3 && code!=9;k++) { Clear(0x4000); if(!SwapBuffers(display,surface)) code=10; }
+            Finish();
+        }
+    }
+    if(code) ihu_log(L"[dim] EGL error %x",(U)GetError());
+    MakeCurrent(display,0,0,0);
+    if(surface) DestroySurface(display,surface);
+    DestroyContext(display,context);
+    ihu_log(L"[dim] frames %u, not seen on the display %u",frames,same);
+    return code;
+}
+static DWORD run(void*) {
+    ihu_log(L"[dim] starts");
+    code=draw();
+    ihu_log(L"[dim] end, code %u",code);
+    motion.takes.put(0);
+    finished=2;
+    return code;
+}
+}

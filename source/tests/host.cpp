@@ -1,7 +1,9 @@
 // The session on this computer, for tests/phone.py. A real key plays the chip.
 #define HOST
+#define TEST
 #include <ihu/ihu.h>
 #include "../src/session.h"
+#include "../src/input.h"
 #include <csignal>
 #include <cstdlib>
 #include <fstream>
@@ -30,12 +32,16 @@ int main(int,char **a) {
     static check::Status s; signal(SIGPIPE,SIG_IGN);
     dir=a[1];
     if(!pairing::begin() || !session::openDoors()) return 2;
+    shared::area=new shared::Area(); shared::clear();
     session::begin(s);
     printf("port %u\n",session::port[0]); fflush(stdout);
     const unsigned begun=GetTickCount();
-    while(GetTickCount()-begun<(unsigned)atoi(a[2])*1000) { session::step(50); if(FILE *f=fopen((dir+"/stop").c_str(),"r")) { fclose(f); break; } }
+    while(GetTickCount()-begun<(unsigned)atoi(a[2])*1000) { session::step(20); if(s.main && !shared::area->fingers) { for(unsigned v:{100u|200u<<10|1u<<20,300u|500u<<10|3u<<20,310u|510u<<10|3u<<20,310u|510u<<10}) shared::touch(v); shared::area->wantMain=1; } if(FILE *f=fopen((dir+"/stop").c_str(),"r")) { fclose(f); break; } }
     session::finish();
-    std::ofstream(dir+"/map.h264",std::ios::binary).write((const char*)session::sample,session::sampled<=session::Sample?session::sampled:0);
+    // What the two decoders would be given
+    { std::ofstream o(dir+"/map.h264",std::ios::binary); unsigned n; while(const u8 *p=session::flow.peek(n)) { o.write((const char*)p,n); session::flow.pop(); } }
+    { std::ofstream o(dir+"/main.h264",std::ios::binary); static u8 work[projection::LiveInput::Room+projection::Queue::Capacity]; static projection::LiveInput in(work); in.attach(shared::area);
+      for(unsigned t=0;t<4000;t+=2) if(in.step(t)) { o.write((const char*)in.data,in.size); in.prepared=false; } printf("main input %d x %d, lost %u\n",in.w,in.h,in.queue.lost); }
     printf("status paired %u verified %u chip %x session %u offers %u live %u events %u main %u %ux%u map %u %ux%u broken %u audio %u ended %u clock %u\n",
         s.paired,s.verified,s.chip,s.session,s.offers,s.live,s.events,s.main,s.mainWidth,s.mainHeight,s.map,s.mapWidth,s.mapHeight,s.broken,s.audio,s.ended,session::clock_.set);
 }
