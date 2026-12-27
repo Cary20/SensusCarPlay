@@ -19,12 +19,9 @@ static unsigned port[Doors];
 static check::Status *status;
 static unsigned heard;                                    // when the phone last said something
 static const char MainId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0001",MapId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0002";
-// What the phone draws for the driver display, as LIVI asks for it: the map; the map with the
-// time of arrival; what the phone finds best; the next turn alone.
-static const char *const MapUrls[]={"maps:/car/instrumentcluster/map","maps:/car/instrumentcluster/map?showCompass=no&showETA=yes&showSpeedLimit=user",
-    "maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user","maps:/car/instrumentcluster/instructioncard"};
-static unsigned clocks() { const unsigned n=shared::area ? __atomic_load_n(&shared::area->clocks,__ATOMIC_ACQUIRE) : 0; return n<4 ? n : 0; }
-static unsigned clocksSeen;
+// What the phone draws for the driver display is left to the phone: Google Maps brings its own
+// picture there, Apple Maps the map with the route (both seen in the car).
+static const char MapUrl[]="maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user";
 static const char ListType[]="application/x-apple-binary-plist";
 enum : unsigned { Width=748, Height=856, MapWidth=640, MapHeight=480 };
 static bool openDoors() {
@@ -231,7 +228,7 @@ static void display(Node *to,bool map) {
     w.set(v,"viewAreaTransitionControl",w.truth(false)); w.set(v,"viewAreaSupportsFocusTransfer",w.truth(false));
     w.add(w.set(d,"viewAreas",w.array()),v);
     w.set(d,"initialViewArea",0u);
-    if(map) { clocksSeen=clocks(); w.set(d,"initialURL",MapUrls[clocksSeen]); }
+    if(map) w.set(d,"initialURL",MapUrl);
 }
 #define FINGER 0x05,0x0d,0x09,0x22,0xa1,0x02,0x09,0x38,0x75,0x08,0x95,0x01,0x81,0x02,0x15,0x00,0x25,0x01,0x09,0x33,0x75,0x01,0x95,0x01,0x81,0x02,0x95,0x07,0x81,0x03, \
     0x05,0x01,0x26,Width&255,Width>>8,0x09,0x30,0x75,0x10,0x95,0x01,0x81,0x02,0x26,Height&255,Height>>8,0x09,0x31,0x81,0x02,0xc0
@@ -391,23 +388,11 @@ static unsigned mapAsked,mapTries,keyAt[2];
 static void askMap() {
     w.clear();
     Node *p=w.dict();
-    w.set(p,"uuid",MapId); w.set(p,"url",MapUrls[clocksSeen=clocks()]);
+    w.set(p,"uuid",MapId); w.set(p,"url",MapUrl);
     const bool shown=command("showUI",p);
     const bool key=wholePicture(MapId);
-    ihu_log(L"[events] asked for the driver display, kind %u: %u %u",clocksSeen,shown,key);
+    ihu_log(L"[events] asked for the driver display: %u %u",shown,key);
     mapAsked=GetTickCount(); ++mapTries;
-}
-static unsigned zoomSeen[2];
-static void zoom() {
-    unsigned *asked[2]={&shared::area->nearer,&shared::area->farther};
-    for(unsigned i=0;i<2;i++) for(unsigned n=0;zoomSeen[i]!=__atomic_load_n(asked[i],__ATOMIC_ACQUIRE);n++) {
-        ++zoomSeen[i];
-        if(n>4) continue;
-        w.clear();
-        Node *p=w.dict();
-        w.set(p,"zoomDirection",i); w.set(p,"uuid",MapId);
-        ihu_log(L"[events] the map %s: %u",i ? L"smaller" : L"larger",(unsigned)command("changeMapZoomLevel",p));
-    }
 }
 static void onEvents() {
     const int got=sock::receive(events.line,events.box+events.n,sizeof events.box-events.n);
@@ -688,15 +673,14 @@ static void step(unsigned ms) {
     const unsigned t=GetTickCount();
     if(clock_.phone.b[0] && t-clock_.last>=1000) askTime();
     if(events.line!=None && status->now && screen[0].wanted && !screen[1].count && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
-    else if(events.line!=None && status->now && screen[1].line!=None && clocks()!=clocksSeen && t-mapAsked>500) askMap();
     if(events.line!=None && status->now) {
-        fingers(); zoom();
+        fingers();
         const unsigned taken=__atomic_load_n(&shared::area->taken,__ATOMIC_ACQUIRE);
         if(taken!=takenSeen) { takenSeen=taken; takeSound(); }
         sounds[0].speak(door[Sound]);
         unsigned *want[2]={&shared::area->wantMain,&wantMap};
         for(unsigned i=0;i<2;i++) if(screen[i].line!=None && *want[i] && t-keyAt[i]>1000) { *want[i]=0; keyAt[i]=t; wholePicture(i?MapId:MainId); }
-    } else { fingersDone=shared::area->fingers; takenSeen=shared::area->taken; zoomSeen[0]=shared::area->nearer; zoomSeen[1]=shared::area->farther; }
+    } else { fingersDone=shared::area->fingers; takenSeen=shared::area->taken; }
     // A cable that is pulled out says nothing. The phone answers for the clock every second.
     if(owner && t-heard>5000) { ihu_log(L"[session] the phone is silent"); owner->end(); }
     for(Line &l:lines) if(l.line!=None && &l!=owner && t-l.heardAt>30000) { ihu_log(L"[control] an idle line is closed"); l.end(); }

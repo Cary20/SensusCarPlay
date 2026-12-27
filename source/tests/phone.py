@@ -153,7 +153,7 @@ try:
     m = l.ask('SETUP', '/1', {'streams': [{'type': 110, 'streamConnectionID': big}]})['streams'][0]
     l.ask('RECORD', '/1')
     said = [e.message() for _ in range(2)]; assert all(x[0] == 'POST /command RTSP/1.0' for x in said)
-    said = [plistlib.loads(x[2]) for x in said]; assert [x['type'] for x in said] == ['showUI', 'forceKeyFrame'] and said[0]['params'] == {'uuid': d[111]['uuid'], 'url': 'maps:/car/instrumentcluster/map'}
+    said = [plistlib.loads(x[2]) for x in said]; assert [x['type'] for x in said] == ['showUI', 'forceKeyFrame'] and said[0]['params'] == {'uuid': d[111]['uuid'], 'url': 'maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user'} and d[111]['initialURL'] == said[0]['params']['url']
     e.send(b'RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\nRTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n'); e.ask('POST', '/command', {'type': 'x'})
     s1, n1 = stream(m['dataPort'], z, big, '748x856')
     said = []
@@ -180,11 +180,6 @@ try:
     for n in range(2):
         b = u.recv(3000); assert b[0] == 128 and b[1] == 100 and struct.unpack('>HI', b[2:8]) == (n, n*441) and struct.unpack('<Q', b[-8:])[0] == n, b[:12]
         assert struct.unpack('>441h', key.decrypt(bytes(4)+b[-8:], b[12:-8], b[4:12])) == tuple(range(n*441, n*441+441)) and len(b) < 1300
-    # The app has another wish for the driver display: the phone hears it at once.
-    urls = []; zooms = []
-    while len(urls) < 1 or len(zooms) < 3: x = plistlib.loads(e.message()[2]); urls += [x['params']['url']] if x['type'] == 'showUI' else []; zooms += [x['params']] if x['type'] == 'changeMapZoomLevel' else []
-    assert [z['zoomDirection'] for z in zooms] == [0, 0, 1] and all(z['uuid'] == d[111]['uuid'] for z in zooms), zooms
-    assert urls == ['maps:/car/instrumentcluster/map?showCompass=no&showETA=yes&showSpeedLimit=user'], urls
     l.ask('POST', '/command', {'type': 'modesChanged', 'params': {'long': 'y'*40000}}); l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]}); assert l.ask('POST', '/feedback') == b''
     l.ask('TEARDOWN', '/1', {}); l.s.close(); time.sleep(.3)
     # Somebody without the key gets nothing and stops nobody.

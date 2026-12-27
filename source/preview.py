@@ -73,18 +73,7 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
             for i in range(9):
                 row = find(root, f'row{i}')
                 assert row.property('text') and row.width() < 470, (name, i, row.property('text'), row.width())
-# Beside the small picture: what the driver display shows. The rest of the tile opens the whole screen.
-opened = []; root.wantsFullScreen.connect(lambda: opened.append(1)); calls.clear()
-for i in range(4):
-    press(f'clocks{i}'); root.setProperty('clocks', i); QTest.qWait(20)
-    b = find(root, f'clocks{i}'); at = b.mapToItem(root, QPointF(0, 0))
-    assert at.x()+b.width() < 10+(748-347)/2 and at.y() >= 200 and at.y()+b.height() <= 597, (i, at)
-    for t in b.childItems(): assert not t.property('text') or t.width() < b.width()-8, t.property('text')
-press('zoom0'); press('zoom1')
-for i in range(2):
-    b = find(root, f'zoom{i}'); at = b.mapToItem(root, QPointF(0, 0)); assert at.x() > 10+(748+347)/2 and at.y() >= 200 and at.y()+b.height() <= 597, (i, at)
-assert calls == [10, 11, 12, 13, 20, 21] and not opened, (calls, opened)
-view.grabWindow().save(str(base/'out/clocks-tile.png'))
+view.grabWindow().save(str(base/'out/live-tile.png'))
 asked = []
 root.wantsFullScreen.connect(lambda: asked.append(1))
 # The tile: a touch opens the whole screen, with a picture and without. The phone hears nothing of it.

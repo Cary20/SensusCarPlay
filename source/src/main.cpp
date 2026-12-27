@@ -165,13 +165,6 @@ public:
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(what==2) { set("exported",(int)stick::run(g_base)); return; }
-    if(what>=10 && what<14) {                              // what the driver display shows
-      const unsigned n=(unsigned)what-10;
-      if(shared::area) __atomic_store_n(&shared::area->clocks,n,__ATOMIC_RELEASE);
-      check::writeFile(g_base,L"clocks",&n,sizeof n); set("clocks",(int)n);
-      return;
-    }
-    if(what==20 || what==21) { if(shared::area) __atomic_add_fetch(what==20 ? &shared::area->nearer : &shared::area->farther,1,__ATOMIC_RELEASE); return; }
     if(what==3) { if(shared::area) shared::area->stop=1; return; }
     if(what==4) {
       // Not while a receiver works, also one that this app has not noticed yet.
@@ -180,8 +173,6 @@ public:
       const unsigned left=wipe::run(g_base);
       if(shared::area) { shared::clear(); memset(shared::area->sound,0,sizeof shared::area->sound); memset(shared::area->mic,0,sizeof shared::area->mic); shared::area->status=check::Status{}; }
       seen=check::Status{};
-      if(shared::area) shared::area->clocks=0;
-      set("clocks",0);
       publish(); state(0);
       set("wiped",left ? 2 : 1);
       return;
@@ -202,10 +193,6 @@ public:
   void begin() {
     set("nativeHost",1);
     if(shared::open()) { startDecoder(); voice::begin(); }
-    unsigned clocks=0;
-    if(!check::readFile(g_base,L"clocks",&clocks,sizeof clocks) || clocks>3) clocks=0;
-    if(shared::area) shared::area->clocks=clocks;
-    set("clocks",(int)clocks);
     readStatus();
     if(!sysui) return;
     look();

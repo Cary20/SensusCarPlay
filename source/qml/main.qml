@@ -42,7 +42,6 @@ Item {
     property int soundKind: 0
     property int sounded: 0
     property int saving: 0
-    property int clocks: 0
     property int wiped: 0
     property int sure: 0
     Timer { running: !!sure; interval: 5000; onTriggered: sure=0 }
@@ -50,29 +49,29 @@ Item {
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
-    property string guide: running===4 ? "Odbiornik nie wystartował." :
-        running===3 ? "Odbiornik przerwał pracę. Zapisz raport na pendrive." :
-        running===2 ? (problem ? "Odbiornik nie mógł zacząć." : live ? "Rozłączono." : joined ? "iPhone wszedł, ale nie skończył łączenia." : phone ? "iPhone jest, ale się nie połączył." : "Radio nie zobaczyło iPhone’a.")+(exported===1 ? " Raport jest na pendrive." : " Zapisz raport na pendrive.") :
-        running===1 ? (saving ? "Zapisuję raport i pliki do analizy. Nie wyjmuj pendrive’a." : step<2 ? "Przygotowuję odbiornik. Jeszcze nie podłączaj iPhone’a." :
-                       now ? (mainError ? "iPhone połączony, ale środkowy obraz nie działa. Zatrzymaj i zapisz raport." : "iPhone połączony.") :
-                       live ? "iPhone się rozłączył. Podłącz go ponownie albo zatrzymaj odbiornik." :
-                       joined ? "iPhone się łączy. Odblokuj go i zgódź się na CarPlay." :
-                       phone ? "Wołam iPhone’a. Odblokuj go i zgódź się na CarPlay." :
-                               "Teraz odblokuj iPhone’a i podłącz go kablem.") :
-        "Odłącz iPhone’a, a potem dotknij Połącz."
+    property string guide: running===4 ? "The receiver did not start." :
+        running===3 ? "The receiver stopped unexpectedly. Save the report to a USB stick." :
+        running===2 ? (problem ? "The receiver could not begin." : live ? "Disconnected." : joined ? "The iPhone joined but did not finish connecting." : phone ? "The iPhone was found but did not connect." : "The car did not see the iPhone.")+(exported===1 ? " The report is on the USB stick." : " Save the report to a USB stick.") :
+        running===1 ? (saving ? "Saving the report and files for analysis. Do not remove the USB stick." : step<2 ? "Preparing the receiver. Do not plug in the iPhone yet." :
+                       now ? (mainError ? "iPhone connected, but the centre picture does not work. Stop and save the report." : "iPhone connected.") :
+                       live ? "The iPhone disconnected. Plug it in again or stop the receiver." :
+                       joined ? "The iPhone is connecting. Unlock it and allow CarPlay." :
+                       phone ? "Calling the iPhone. Unlock it and allow CarPlay." :
+                               "Now unlock the iPhone and plug it in with a cable.") :
+        "Unplug the iPhone, then tap Connect."
     // 0 waiting, 1 good, 2 bad
-    function none(text) { return over ? text : "czekam" }
-    function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("nie doszło"), good ? 1 : bad ? 2 : 0] }
+    function none(text) { return over ? text : "waiting" }
+    function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("not reached"), good ? 1 : bad ? 2 : 0] }
     property var rows: [
-        row("Zapora radia", wall===1, wall, "przepuszcza", "błąd "+(wall&65535)),
-        row("Nasz odbiornik", shownToPhone===1, shownToPhone || problem, "ogłoszony", "błąd "+(problem || (shownToPhone&65535))),
-        row("iPhone", asked>=200 && asked<300, asked, "przyjął wezwanie", asked===1 ? "nie odpowiada" : "odmówił: "+asked),
-        row("Połączenie z nami", joined, false, "jest", ""),
-        row("Parowanie", verified===1, verified===2 || paired===2, "gotowe", "odrzucone"),
-        row("Autoryzacja Apple", chip>0 && chip<65536, chip>=65536, "podpisane", "układ nie podpisał"),
-        row("Dźwięk", sounded, false, soundKind===1 ? "muzyka" : soundKind===2 ? "rozmowa" : "odebrany", ""),
-        row("Obraz na środek", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "błąd "+mainError),
-        row("Mapa na zegarach", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "narysowana   •   "+mapDrawn, mapDisplay ? "błąd ekranu "+mapDisplay : "błąd dekodera "+(mapDecoder&65535))
+        row("Car firewall", wall===1, wall, "open", "error "+(wall&65535)),
+        row("Our receiver", shownToPhone===1, shownToPhone || problem, "announced", "error "+(problem || (shownToPhone&65535))),
+        row("iPhone", asked>=200 && asked<300, asked, "accepted the call", asked===1 ? "no answer" : "refused: "+asked),
+        row("Connection to us", joined, false, "yes", ""),
+        row("Pairing", verified===1, verified===2 || paired===2, "done", "rejected"),
+        row("Apple authorisation", chip>0 && chip<65536, chip>=65536, "signed", "chip did not sign"),
+        row("Sound", sounded, false, soundKind===1 ? "music" : soundKind===2 ? "speech" : "received", ""),
+        row("Centre picture", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "error "+mainError),
+        row("Driver display map", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "drawn   •   "+mapDrawn, mapDisplay ? "display error "+mapDisplay : "decoder error "+(mapDecoder&65535))
     ]
     Rectangle {
         id: pane
@@ -87,13 +86,13 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.8.1"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.9.0"
         }
         Text {
             id: help
             x: 28; anchors.top: title.bottom; anchors.topMargin: 16; width: parent.width-56
             wrapMode: Text.WordWrap; font.pixelSize: 26; color: running===3 || running===4 ? "#ffca81" : "#77e4d3"
-            text: full || !nativeHost || running ? guide : "Dotknij, aby otworzyć na pełnym ekranie."
+            text: full || !nativeHost || running ? guide : "Tap to open full screen."
         }
         Column {
             visible: !!full || !nativeHost
@@ -116,7 +115,7 @@ Item {
             visible: !!full || !nativeHost
             anchors.bottom: parent.bottom; anchors.bottomMargin: 124; x: 28; width: parent.width-56
             wrapMode: Text.WordWrap; font.pixelSize: 17; color: "#7f98a6"
-            text: "Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI). GPL-3.0, bez gwarancji."
+            text: "Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI). GPL-3.0, no warranty."
         }
         Row {
             visible: !!full || !nativeHost
@@ -129,7 +128,7 @@ Item {
                     color: !tap.enabled ? "#2b4352" : index===2 ? (sure ? "#ff9b8a" : "#9db6c4") : index ? "#ffe494" : "#44dec4"
                     Text {
                         anchors.centerIn: parent; font.pixelSize: 21; color: tap.enabled ? "#07131d" : "#9db6c4"
-                        text: index===2 ? (sure ? "Na pewno usunąć?" : ["Wyczyść dane","Dane usunięte","Nie wszystko usunięte"][wiped]) : index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Zatrzymaj" : running ? "Połącz ponownie" : "Połącz"
+                        text: index===2 ? (sure ? "Really delete?" : ["Clear data","Data deleted","Not all deleted"][wiped]) : index ? ["Save to USB","Saved to USB","No USB stick","Save failed"][exported] : running===1 ? "Stop" : running ? "Reconnect" : "Connect"
                     }
                     MouseArea { id: tap; anchors.fill: parent; 
                         enabled: index===2 ? running!==1 : index ? over : running!==1 || step>1
@@ -146,7 +145,7 @@ Item {
         Rectangle {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing; color: full ? "black" : "#07131d"
-            Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Czekam na obraz" }
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Waiting for the picture" }
             MouseArea {
                 id: finger
                 anchors.fill: parent; enabled: !!full; preventStealing: true
@@ -165,35 +164,5 @@ Item {
         }
         // In the tile the picture is only to be seen: a touch opens the whole screen, nothing else.
         MouseArea { anchors.fill: parent; enabled: !full && !!nativeHost; onClicked: root.wantsFullScreen() }
-        Column {
-            visible: !full && !!nativeHost && !!playing
-            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-            Text { width: 176; horizontalAlignment: Text.AlignRight; font.pixelSize: 20; color: "#9db6c4"; text: "Mapa zegarów:" }
-            Repeater {
-                model: ["+","−"]
-                Rectangle {
-                    objectName: "zoom"+index
-                    width: 176; height: 144; radius: 10; color: press.pressed ? "#44dec4" : "#1d3444"
-                    Text { anchors.centerIn: parent; font.pixelSize: 64; color: "white"; text: modelData }
-                    MouseArea { id: press; anchors.fill: parent; onClicked: root.probe(20+index) }
-                }
-            }
-        }
-        // Beside the small picture: what the driver display shows.
-        Column {
-            objectName: "clocks"
-            visible: !full && !!nativeHost && !!playing
-            x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-            Text { width: 176; font.pixelSize: 20; color: "#9db6c4"; text: "Na zegarach:" }
-            Repeater {
-                model: ["Mapa","Mapa i czas","Wybór iPhone’a","Tylko skręt"]
-                Rectangle {
-                    objectName: "clocks"+index
-                    width: 176; height: 68; radius: 10; color: clocks===index ? "#44dec4" : "#1d3444"
-                    Text { anchors.centerIn: parent; font.pixelSize: 21; color: clocks===index ? "#07131d" : "white"; text: modelData }
-                    MouseArea { anchors.fill: parent; onClicked: root.probe(10+index) }
-                }
-            }
-        }
     }
 }

@@ -1,8 +1,15 @@
 # SensusCarPlay
 
-Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Obraz na obu ekranach działa w aucie (0.3.0). Działa też muzyka i Siri z odpowiedziami (0.5.0). W rozmowach telefonicznych nie słychać jeszcze rozmówcy, a na zegarach mapa mruga. Zmian z 0.6.0 nie sprawdzono w aucie.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **W aucie działają: obraz na środku i dotyk, mapa z informacjami o trasie na zegarach bez mrugania, muzyka i Siri. Rozmowy telefoniczne jeszcze nie działają dobrze: rozmówca może Cię nie słyszeć.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## 0.9.0-alpha • Jedna treść na zegarach
+
+- Na zegarach jest zawsze to, co w 0.8.0 nazywało się **Wybór iPhone'a**. W Mapach Apple i Mapach Google pokazuje to mapę razem z informacjami o trasie (sprawdzone w aucie).
+- Z kafelka zniknęły wszystkie przyciski: wybór treści oraz **+** i **−**. Zostaje sam podgląd CarPlay, a dotknięcie otwiera pełny ekran.
+- Aplikacja jest po angielsku.
+- W aucie potwierdzono też, że wyciszenie komunikatu o błędzie z 0.8.1 działa.
 
 ## 0.8.1-alpha • Bez komunikatu o błędzie CarPlay
 
