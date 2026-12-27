@@ -4,6 +4,10 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.10.1-alpha • Poprawka próby Bluetooth
+
+W aucie z IHU 3.2 **iPhone otworzył naszą usługę i przyjął nas jako auto z bezprzewodowym CarPlay**. Próba stanęła na wysłaniu certyfikatu układu Apple, bo radio nie przyjęło tak dużego kawałka danych. Teraz dane idą w mniejszych częściach. Sama próba przebiega tak jak w 0.10.0, a gdy iPhone zamilknie, kończy się po 45 sekundach. Tej poprawki w aucie jeszcze nie sprawdzano.
+
 ## 0.10.0-alpha • Próba Bluetooth
 
 Nowy przycisk **Bluetooth test** sprawdza, czy iPhone zgodziłby się na CarPlay bez kabla. **To tylko próba: bezprzewodowego CarPlay jeszcze nie ma.** CarPlay po kablu działa jak w 0.9.0.
@@ -12,7 +16,7 @@ Nowy przycisk **Bluetooth test** sprawdza, czy iPhone zgodziłby się na CarPlay
 2. Gdy aplikacja o to poprosi, w iPhonie usuń auto z listy Bluetooth i sparuj je od nowa. Masz na to 5 minut, aplikację można w tym czasie opuścić.
 3. Po wyniku dotknij **Save to USB**. Na pendrive trafi też `bluetooth.txt`, bez nazw i adresów.
 
-Na czas próby aplikacja dodaje do Bluetootha auta dwie usługi, a na koniec je usuwa. Usług auta, jego ustawień ani plików nie zmienia. Sposób pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). **W aucie z IHU 3.2 tej próby jeszcze nie sprawdzano.** iPhone może przy tym pokazać błąd CarPlay, bo na jego prośbę o Wi-Fi nikt nie odpowiada. Jeśli Bluetooth po próbie zachowuje się dziwnie, uruchom radio ponownie.
+Na czas próby aplikacja dodaje do Bluetootha auta dwie usługi, a na koniec je usuwa. Usług auta, jego ustawień ani plików nie zmienia. Sposób pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). iPhone może przy tym pokazać błąd CarPlay, bo na jego prośbę o Wi-Fi nikt nie odpowiada. Jeśli Bluetooth po próbie zachowuje się dziwnie, uruchom radio ponownie.
 
 ## 0.9.0-alpha • Jedna treść na zegarach
 
