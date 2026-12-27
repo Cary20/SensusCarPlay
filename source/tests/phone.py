@@ -175,11 +175,11 @@ try:
     assert f['streamConnectionID'] == 9 and f['sampleRate'] == 44100 and 1000 <= f['sampleTime'] < 60000 and f['timestamp'] % 2**64 > now, f
     l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]})
     # A call: one channel, and the microphone back to our port.
-    c = l.ask('SETUP', '/1', {'streams': [{'type': 100, 'audioType': 'telephony', 'audioFormat': 0x10, 'streamConnectionID': 77, 'dataPort': u.getsockname()[1]}]})['streams'][0]
+    c = l.ask('SETUP', '/1', {'streams': [{'type': 100, 'audioType': 'telephony', 'audioFormat': 0x400, 'streamConnectionID': 77, 'dataPort': u.getsockname()[1]}]})['streams'][0]
     sound(c['dataPort'], 77, 0, 5, 9000, 320); key = ChaCha20Poly1305(hkdf(z, 'DataStream-Salt77', 'DataStream-Input-Encryption-Key'))
-    for n in range(3):
-        b = u.recv(3000); assert b[0] == 128 and b[1] == 100 and struct.unpack('>HI', b[2:8]) == (n, n*320) and struct.unpack('<Q', b[-8:])[0] == n, b[:12]
-        assert struct.unpack('>320h', key.decrypt(bytes(4)+b[-8:], b[12:-8], b[4:12])) == tuple(range(n*320, n*320+320))
+    for n in range(2):
+        b = u.recv(3000); assert b[0] == 128 and b[1] == 100 and struct.unpack('>HI', b[2:8]) == (n, n*441) and struct.unpack('<Q', b[-8:])[0] == n, b[:12]
+        assert struct.unpack('>441h', key.decrypt(bytes(4)+b[-8:], b[12:-8], b[4:12])) == tuple(range(n*441, n*441+441)) and len(b) < 1300
     l.ask('POST', '/command', {'type': 'modesChanged', 'params': {'long': 'y'*40000}}); l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]}); assert l.ask('POST', '/feedback') == b''
     l.ask('TEARDOWN', '/1', {}); l.s.close(); time.sleep(.3)
     # Somebody without the key gets nothing and stops nobody.

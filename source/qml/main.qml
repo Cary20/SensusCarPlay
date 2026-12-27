@@ -42,7 +42,6 @@ Item {
     property int soundKind: 0
     property int sounded: 0
     property int saving: 0
-    property int picture: 0
     property int wiped: 0
     property int sure: 0
     Timer { running: !!sure; interval: 5000; onTriggered: sure=0 }
@@ -76,7 +75,7 @@ Item {
     ]
     Rectangle {
         id: pane
-        visible: (activePane && full) || !nativeHost
+        visible: activePane || !nativeHost
         x: placeX; y: placeY
         width: placeWidth || root.width; height: placeHeight || root.height
         color: "#07131d"; clip: true
@@ -87,7 +86,7 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.7.0"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.7.1"
         }
         Text {
             id: help
@@ -145,7 +144,7 @@ Item {
         // The host draws the phone's picture over this.
         Rectangle {
             objectName: "carplay"
-            anchors.fill: parent; visible: !!playing; color: "black"
+            anchors.fill: parent; visible: !!playing; color: full ? "black" : "#07131d"
             Text { anchors.centerIn: parent; font.pixelSize: 26; color: "#9db6c4"; text: "Czekam na obraz" }
             MouseArea {
                 id: finger
@@ -163,15 +162,7 @@ Item {
                 onCanceled: tell({x:lastX,y:lastY},0)
             }
         }
-    }
-    // On the home screen only a small row, as the radio's own. A touch opens the whole screen.
-    Rectangle {
-        objectName: "small"
-        visible: activePane && !full && !!nativeHost
-        x: placeX; y: placeY; width: placeWidth; height: 84; color: "#17303f"
-        Rectangle { width: 134; height: parent.height; color: "#1f8f7f" }
-        Image { x: 37; anchors.verticalCenter: parent.verticalCenter; width: 60; height: 60; source: picture ? "../mini.png" : "" }
-        Text { x: 154; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 30; color: "white"; text: now ? "CarPlay" : "SensusCarPlay" }
-        MouseArea { anchors.fill: parent; onClicked: root.wantsFullScreen() }
+        // In the tile the picture is only to be seen: a touch opens the whole screen, nothing else.
+        MouseArea { anchors.fill: parent; enabled: !full && !!nativeHost; onClicked: root.wantsFullScreen() }
     }
 }

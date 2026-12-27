@@ -406,9 +406,9 @@ static void onEvents() {
 }
 static void wide(wchar_t *to,const char *s,unsigned n) { unsigned i=0; for(;i<n && i<39;i++) to[i]=s[i]>32 && s[i]<127 ? (wchar_t)s[i] : L'?'; to[i]=0; }
 struct Sounds {
-    unsigned type,rate,first,at,seq,micSeq,micStamp,count,lost,peak,last; bool going; u8 key[32],micKey[32]; unsigned long long micCount; Address mic; Big id;
+    unsigned type,rate,first,at,seq,micSeq,micStamp,count,lost,peak,last,unsent; bool going; u8 key[32],micKey[32]; unsigned long long micCount; Address mic; Big id;
     shared::Sound *to;
-    void end() { if(type) ihu_log(L"[sound] stream %u: %u packets, %u lost, the loudest %u, the last one %u ms ago, %u from the microphone",type,count,lost,peak,count ? GetTickCount()-last : 0,(unsigned)micCount); if(type && to) __atomic_store_n(&to->on,0u,__ATOMIC_RELEASE); if(this==list && shared::area) shared::area->micRate=0; type=0; }
+    void end() { if(type) ihu_log(L"[sound] stream %u: %u packets, %u lost, the loudest %u, the last one %u ms ago, %u from the microphone, %u not sent",type,count,lost,peak,count ? GetTickCount()-last : 0,(unsigned)micCount,unsent); if(type && to) __atomic_store_n(&to->on,0u,__ATOMIC_RELEASE); if(this==list && shared::area) shared::area->micRate=0; type=0; }
     static Sounds list[2];
     // RTP: 12 bytes of head, the samples, 16 bytes of proof, 8 of counter
     void packet(u8 *b,unsigned n) {
@@ -431,7 +431,9 @@ struct Sounds {
     void speak(S from) {
         auto &a=*shared::area;
         if(!type || !a.micRate) return;
-        const unsigned size=a.micRate/50;
+        // 20 ms, or 10 when that would not fit one frame of the cable's network: at 44.1 kHz the
+        // packets were cut in two, and the phone heard nothing.
+        const unsigned size=a.micRate>32000 ? a.micRate/100 : a.micRate/50;
         while(__atomic_load_n(&a.micIn,__ATOMIC_ACQUIRE)-a.micOut>=size) {
             static u8 b[12+1920+24];
             memset(b,0,12);
@@ -440,7 +442,7 @@ struct Sounds {
             const unsigned k=2*size;
             pairing::counter(b+12+k+16,micCount);
             cr_seal(micKey,b+12+k+16,b+4,8,b+12,k,b+12+k);
-            sock::sendTo(from,b,12+k+24,mic);
+            if(sock::sendTo(from,b,12+k+24,mic)!=(int)(12+k+24) && !unsent++) ihu_log(L"[mic] a packet of %u bytes is not sent, error %d",12+k+24,sock::fault());
             ++micSeq; micStamp+=size; ++micCount; a.micOut+=size;
         }
     }
@@ -509,7 +511,7 @@ bool Line::session(const Request &r) {
                 p.text(p.get(s,"audioType"),kind,sizeof kind);
                 wide(wk,kind,plist::length(kind));
                 const bool music=!memcmp(kind,"media",6),speech=!memcmp(kind,"tele",4) || !memcmp(kind,"spee",4);
-                o.type=type; o.rate=bit ? rates[(bit-1)/2] : 44100; o.to=&to; o.going=false; o.id=0; o.count=o.lost=o.peak=0; o.micCount=0;
+                o.type=type; o.rate=bit ? rates[(bit-1)/2] : 44100; o.to=&to; o.going=false; o.id=0; o.count=o.lost=o.peak=o.unsent=0; o.micCount=0;
                 p.number(connection,o.id);
                 char salt[64]="DataStream-Salt"; unsigned at=15;
                 for(const char *c=id;*c && at<63;) salt[at++]=*c++;

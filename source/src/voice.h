@@ -13,14 +13,14 @@ template<class F> static bool take(F &f,HANDLE dll,const wchar_t *name) { *(void
 // ---- whose the sound is
 using Member=unsigned char (*)(void*);                    // a bool member function: only the low byte counts
 static void *resources,*media;
-static Member ask,stopped,askInfo,giveInfo;
+static Member ask,stopped,askInfo,giveInfo,askMic,giveMic,askMicInfo,giveMicInfo;
 static unsigned char (*deviceId)(void*,int,DWORD*),(*mute)(void*,int);
-static volatile int ours,infoOurs;
+static volatile int ours,infoOurs,micOurs,micInfoOurs;
 // AbstractQVICIFResourceStatCallBack: a destructor and 13 calls, each with one answer
 #define CALL(n,does) static void call##n(void*,int a) { a&=255; does; }
 CALL(0,(void)a) CALL(1,infoOurs=a) CALL(2,infoOurs=0) CALL(3,infoOurs=a) CALL(4,ours=a) CALL(5,ours=0)
 CALL(6,if(a!=ours) ihu_log(L"[sound] the car: its sound is %s",a ? L"ours" : L"another's"); ours=a)
-CALL(7,(void)a) CALL(8,(void)a) CALL(9,(void)a) CALL(10,(void)a) CALL(11,(void)a) CALL(12,(void)a) CALL(13,(void)a)
+CALL(7,micInfoOurs=a) CALL(8,micInfoOurs=0) CALL(9,micInfoOurs=a) CALL(10,micOurs=a) CALL(11,micOurs=0) CALL(12,micOurs=a) CALL(13,(void)a)
 #undef CALL
 static void *const calls[14]={(void*)call0,(void*)call1,(void*)call2,(void*)call3,(void*)call4,(void*)call5,(void*)call6,(void*)call7,(void*)call8,(void*)call9,(void*)call10,(void*)call11,(void*)call12,(void*)call13};
 static const void *const listener[1]={calls};
@@ -32,6 +32,8 @@ static bool findOwner() {
         &take(ask,q,L"?RequestAudioOutputEntertainment@QVICIFResourceStat@@QBA_NXZ")&take(stopped,q,L"?ReportStoppedOutEntertainment@QVICIFResourceStat@@QBA_NXZ")
         &take(deviceId,q,L"?GetWaveDeviceId@QVICIFMedia@@QBA_NW4QVICIF_SOUND_WAVE_DEVICE_TYPE@1@PAK@Z")&take(mute,q,L"?RequestSetMuteStatus@QVICIFMedia@@QAA_N_N@Z");
     take(askInfo,q,L"?RequestAudioOutputInfotainment@QVICIFResourceStat@@QBA_NXZ"); take(giveInfo,q,L"?ReleaseAudioOutputInfotainment@QVICIFResourceStat@@QBA_NXZ");
+    take(askMic,q,L"?RequestAudioInputEntertainment@QVICIFResourceStat@@QBA_NXZ"); take(giveMic,q,L"?ReleaseAudioInputEntertainment@QVICIFResourceStat@@QBA_NXZ");
+    take(askMicInfo,q,L"?RequestAudioInputInfotainment@QVICIFResourceStat@@QBA_NXZ"); take(giveMicInfo,q,L"?ReleaseAudioInputInfotainment@QVICIFResourceStat@@QBA_NXZ");
     take(priority,q,L"?GetAudioPriority@QVICIFResourceStat@@QBA?AW4QVICIF_AUDIO_PRIORITY@QtVictoriaIF_Common@@XZ");
     if(!ok || !(resources=stat()) || !(media=med())) return false;
     const int heard=listen(resources,listener)&255;
@@ -237,14 +239,21 @@ static void raise(short *p,unsigned n) {
 static struct {
     int (*open)(HANDLE*,unsigned,const Format*,DWORD,DWORD,DWORD),(*prepare)(HANDLE,Header*,unsigned),(*unprepare)(HANDLE,Header*,unsigned),(*add)(HANDLE,Header*,unsigned),(*start)(HANDLE),(*reset)(HANDLE),(*close)(HANDLE);
 } mic;
-// Until the phone has heard enough. False: the microphone does not work.
+// Until the phone has heard enough. False: the microphone does not work. In a phone call it is all
+// but dead when nobody asks for it (0.6.0), and once it was alive after the second one had been
+// asked for (0.5.0). So a dead one is asked for, first as the second, then as the first.
+enum { Unasked, Second, First, Again };
+static volatile int how;
 static bool hear() {
     static short samples[MicBuffers][MicSamples]; static Header header[MicBuffers];
     const Format f={1,1,16000,32000,2,16,0};
+    const Member want=how==First ? askMic : how!=Unasked ? askMicInfo : 0,give=how==First ? giveMic : how!=Unasked ? giveMicInfo : 0;
+    if(want) { volatile int &mine=how==First ? micOurs : micInfoOurs; const int r=want(resources)&255; const bool got=wait(mine,300); ihu_log(L"[mic] nothing is heard; asked for the %s: %d, it is %s",how==First ? L"first" : L"second",r,got ? L"ours" : L"not ours"); }
     HANDLE in=0; int e=mic.open(&in,device(0),&f,0,0,0);
     if(e) e=mic.open(&in,~0u,&f,0,0,0);
     ihu_log(L"[mic] opened: %d (0 is good)",e);
-    if(e) return false;
+    if(e) { if(want && give) give(resources); return false; }
+    const unsigned began=GetTickCount(); bool dead=false;
     unsigned sent=0,last=GetTickCount(); int peak=0,out=0; bool good=true;
     top=1000; gain=2560;
     for(unsigned i=0;i<MicBuffers;i++) { header[i]=Header{}; header[i].data=(char*)samples[i]; header[i].length=MicSamples*2; mic.prepare(in,&header[i],sizeof(Header)); mic.add(in,&header[i],sizeof(Header)); }
@@ -254,6 +263,7 @@ static bool hear() {
         last=GetTickCount();
         unsigned n=header[i].recorded/2; if(n>MicSamples) n=MicSamples;
         for(unsigned k=0;k<n;k+=7) { const int v=samples[i][k]<0 ? -samples[i][k] : samples[i][k]; if(v>peak) peak=v; }
+        if(area->sound[0].call && how<Again && peak<60 && GetTickCount()-began>1500) { dead=true; break; }
         raise(samples[i],n);
         for(unsigned k=0;k<n;k+=7) { const int v=samples[i][k]<0 ? -samples[i][k] : samples[i][k]; if(v>out) out=v; }
         put(samples[i],n); sent+=n;
@@ -262,7 +272,9 @@ static bool hear() {
         i=(i+1)%MicBuffers;
     }
     mic.reset(in); for(auto &h:header) mic.unprepare(in,&h,sizeof(Header)); mic.close(in);
-    ihu_log(L"[mic] closed after %u samples, the loudest %d, raised %d",sent,peak,out);
+    ihu_log(L"[mic] closed after %u samples, the loudest %d, raised %d%s",sent,peak,out,dead ? L", dead" : L"");
+    if(want && give) { give(resources); if(how==First) micOurs=0; else micInfoOurs=0; }
+    if(dead) { how=how+1; mute(media,0); }
     return good;
 }
 static DWORD listen(void*) {
@@ -276,6 +288,7 @@ static DWORD listen(void*) {
         // The phone wants something without a break: silence when the microphone is closed.
         silence(t-fed); fed=t;
         if(!can || !area->soundReady || turn!=area->sound[0].turn || turn==bad) continue;
+        static unsigned heardTurn; if(heardTurn!=turn) { heardTurn=turn; how=Unasked; }
         if(!hear()) bad=turn;
         fed=GetTickCount();
     }

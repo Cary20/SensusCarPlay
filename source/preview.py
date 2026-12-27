@@ -78,7 +78,7 @@ root.wantsFullScreen.connect(lambda: asked.append(1))
 # The tile: a touch opens the whole screen, with a picture and without. The phone hears nothing of it.
 calls.clear(); assert root.property('playing') == 1; QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 240))
 assert asked == [1] and not calls, (asked, calls)
-asked.clear(); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(183, 398)); assert not asked and not calls
+asked.clear(); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(183, 398)); assert asked == [1] and not calls; asked.clear()
 root.setProperty('playing', 0)
 QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(300, 240))
 assert asked == [1] and not problems, (asked, problems)

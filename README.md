@@ -4,6 +4,12 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.7.1-alpha • Mikrofon w ChatGPT i rozmowach
+
+- **ChatGPT:** paczki z mikrofonu były przy jego formacie (44,1 kHz) za duże na jedną ramkę sieci. Są teraz mniejsze.
+- **Rozmowy telefoniczne:** gdy mikrofon milczy przez półtorej sekundy, aplikacja prosi radio o niego innym sposobem.
+- **Ekran główny:** w kafelku znów jest podgląd CarPlay na żywo, a dotknięcie otwiera pełny ekran. Próba samoczynnego zwinięcia kafelka nie działała i została usunięta.
+
 ## 0.7.0-alpha • Mapa bez mrugania
 
 - **Zegary:** mapa ma własną pamięć, a ekran czyta ją zamiast fabrycznej mapy. Nawigacja rysuje dalej w swoją, której wtedy nie widać. To sposób z [SensusAndroidAutoPlus](https://github.com/aaayd/SensusAndroidAutoPlus) (aaayd, GPL-3.0), gdzie działał w aucie z IHU 3.2. **Według jego autora radio raz uruchomiło się ponownie kilka sekund po włączeniu takiej mapy, z nieznanego powodu.** Dlatego sprawdzaj na postoju.

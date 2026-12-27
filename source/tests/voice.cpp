@@ -15,7 +15,7 @@ using namespace voice; static std::atomic<bool> grant{true},grantInfo{true}; sta
 static void tell(int n,int a) { ((void(*)(void*,int))((void*const*)listener[0])[n])(0,a); }
 static void *it() { return (void*)1; } static unsigned char o_listen(void*,const void *p) { assert(p==listener); return 1; } static int o_prio(void*) { return 0; }
 static unsigned char o_ask(void*) { ++asks; tell(4,grant); return 1; } static unsigned char o_stop(void*) { ++stops; return 1; } static unsigned char o_info(void*) { ++infoAsks; tell(1,grantInfo); return 1; } static unsigned char o_give(void*) { tell(2,0); return 1; }
-static std::atomic<int> micAsks,mic2Asks; static unsigned char o_mic2(void*) { ++mic2Asks; tell(7,1); return 1; } static unsigned char o_micgive2(void*) { tell(8,0); return 1; }
+static std::atomic<int> micAsks,mic2Asks,micLoud{800}; static std::atomic<bool> wake; static unsigned char o_mic2(void*) { ++mic2Asks; if(wake) micLoud=1200; tell(7,1); return 1; } static unsigned char o_micgive2(void*) { tell(8,0); return 1; }
 static unsigned char o_mic(void*) { ++micAsks; tell(10,1); return 1; } static unsigned char o_micgive(void*) { tell(11,0); return 1; } static unsigned char o_dev(void*,int t,DWORD *d) { *d=10+t; return 1; } static unsigned char o_mute(void*,int on) { assert(!on); return 1; }
 static std::vector<short> heard; static std::atomic<int> queued; static std::mutex hm;
 static int p_open(HANDLE *h,unsigned d,const Format *f,DWORD,DWORD,DWORD) { assert(f->channels==2 && f->bytes==f->rate*4); ++opens[d-10]; if(f->rate!=48000) return 1; *h=(HANDLE)3; return 0; }
@@ -23,7 +23,6 @@ static int p_ok(HANDLE,Header*,unsigned) { return 0; } static int p_ok1(HANDLE) 
 static std::vector<Header*> line; static void player() { for(;;) { Header *h=0; { std::lock_guard<std::mutex> l(hm); if(!line.empty()) { h=line[0]; line.erase(line.begin()); heard.insert(heard.end(),(short*)h->data,(short*)(h->data+h->length)); } } Sleep(10); if(h) __atomic_fetch_or(&h->flags,Done,__ATOMIC_RELEASE); } }
 static int p_write(HANDLE,Header *h,unsigned) { std::lock_guard<std::mutex> l(hm); line.push_back(h); return 0; }
 static std::vector<Header*> empty_; static int r_open(HANDLE *h,unsigned d,const Format *f,DWORD,DWORD,DWORD) { assert(d==10 && f->rate==16000 && f->channels==1); *h=(HANDLE)4; return 0; } static int r_add(HANDLE,Header *h,unsigned) { std::lock_guard<std::mutex> l(hm); empty_.push_back(h); return 0; } static int r_reset(HANDLE) { std::lock_guard<std::mutex> l(hm); empty_.clear(); return 0; }
-static std::atomic<int> micLoud{800};
 static void recorder() { int at=0; for(;;) { Sleep(20); std::lock_guard<std::mutex> l(hm); if(empty_.empty()) continue; auto h=empty_[0]; empty_.erase(empty_.begin()); for(unsigned i=0;i<h->length/2;i++) ((short*)h->data)[i]=(short)(8000*sin(2*M_PI*400*at++/16000)*micLoud/8000); h->recorded=h->length; __atomic_fetch_or(&h->flags,Done,__ATOMIC_RELEASE); } }
 HANDLE LoadLibraryW(const wchar_t*) { return (HANDLE)1; }
 void *GetProcAddressW(HANDLE,const wchar_t *n) { const std::wstring s=n; const std::pair<const wchar_t*,void*> f[]={{L"GetInstance",(void*)it},{L"SetOnEvent",(void*)o_listen},{L"RequestAudioOutputE",(void*)o_ask},{L"ReportStopped",(void*)o_stop},{L"RequestAudioOutputI",(void*)o_info},{L"ReleaseAudioOutputI",(void*)o_give},{L"RequestAudioInputI",(void*)o_mic2},{L"ReleaseAudioInputI",(void*)o_micgive2},{L"RequestAudioInputE",(void*)o_mic},{L"ReleaseAudioInputE",(void*)o_micgive},{L"GetWaveDeviceId",(void*)o_dev},{L"RequestSetMute",(void*)o_mute},{L"RequestStartNoise",(void*)o_stop},{L"GetAudioPriority",(void*)o_prio},{L"waveOutOpen",(void*)p_open},{L"waveOutWrite",(void*)p_write},{L"waveInOpen",(void*)r_open},{L"waveInAddBuffer",(void*)r_add},{L"waveInReset",(void*)r_reset},{L"waveInStart",(void*)p_ok1},{L"Reset",(void*)p_ok1},{L"Close",(void*)p_ok1},{L"repare",(void*)p_ok}}; for(auto &x:f) if(s.find(x.first)!=s.npos) return x.second; return 0; }
@@ -58,6 +57,9 @@ int main() {
     // A call, and the car is free: the main output. The car in a call of its own: another output each time.
     talk(1,1200); assert(infoAsks==info+1 && opens[4]==outs && !area->calls);
     grantInfo=false; const int third=opens[3],first=opens[1]; talk(1,1200); assert(opens[3]==third+1 && area->calls==1); talk(1,1200); assert(opens[1]==first+1 && area->calls==2);
+    // The microphone is dead in a call until the second one is asked for; the assistant never asks.
+    grantInfo=true; mic2Asks=0; micAsks=0; wake=true; micLoud=5; open(0,2,24000,1); area->sound[0].call=1; __atomic_add_fetch(&area->sound[0].turn,1,__ATOMIC_RELEASE); __atomic_store_n(&area->micRate,24000u,__ATOMIC_RELEASE); feed(0,3200,500,20); assert(mic2Asks==1 && !micAsks && level(4800)>5500);
+    area->micRate=0; area->sound[0].on=0; area->sound[0].call=0; Sleep(300); assert(!micInfoOurs); wake=false; micLoud=5; open(0,2,24000,1); __atomic_store_n(&area->micRate,24000u,__ATOMIC_RELEASE); feed(0,2500,500,20); assert(mic2Asks==1 && !micAsks); area->micRate=0; area->sound[0].on=0; Sleep(200);
     // And music again on the main one
     open(0,1,44100,2); feed(0,900,400,10000); a=mark(); feed(0,500,400,10000); v=since(a); assert(power(v,400,0)>7000 && !area->sound[0].call);
     area->micRate=0; Sleep(150); fwprintf(stdout,L"OK\n"); fflush(stdout); _Exit(0);
