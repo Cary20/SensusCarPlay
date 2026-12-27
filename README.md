@@ -4,6 +4,12 @@ Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekrani
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 0.8.0-alpha • Informacje o trasie na zegarach
+
+- W kafelku na ekranie głównym, obok podglądu CarPlay, wybierasz treść zegarów: **Mapa**, **Mapa i czas** (z czasem dojazdu), **Wybór iPhone'a** albo **Tylko skręt**. Zmiana działa w trakcie połączenia i jest pamiętana.
+- Przyciski **+** i **−** po drugiej stronie podglądu powiększają i pomniejszają mapę na zegarach.
+- Wszystko rysuje iPhone i dotyczy to Map Apple. Co pokaże przy innych nawigacjach, trzeba sprawdzić w aucie.
+
 ## 0.7.1-alpha • Mikrofon w ChatGPT i rozmowach
 
 - **ChatGPT:** paczki z mikrofonu były przy jego formacie (44,1 kHz) za duże na jedną ramkę sieci. Są teraz mniejsze.

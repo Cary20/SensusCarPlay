@@ -42,6 +42,7 @@ Item {
     property int soundKind: 0
     property int sounded: 0
     property int saving: 0
+    property int clocks: 0
     property int wiped: 0
     property int sure: 0
     Timer { running: !!sure; interval: 5000; onTriggered: sure=0 }
@@ -86,7 +87,7 @@ Item {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
             font.pixelSize: 22; color: "#9db6c4"
-            text: running===1 ? Math.floor(ms/1000)+" s" : "0.7.1"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.8.0"
         }
         Text {
             id: help
@@ -164,5 +165,35 @@ Item {
         }
         // In the tile the picture is only to be seen: a touch opens the whole screen, nothing else.
         MouseArea { anchors.fill: parent; enabled: !full && !!nativeHost; onClicked: root.wantsFullScreen() }
+        Column {
+            visible: !full && !!nativeHost && !!playing
+            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+            Text { width: 176; horizontalAlignment: Text.AlignRight; font.pixelSize: 20; color: "#9db6c4"; text: "Mapa zegarów:" }
+            Repeater {
+                model: ["+","−"]
+                Rectangle {
+                    objectName: "zoom"+index
+                    width: 176; height: 144; radius: 10; color: press.pressed ? "#44dec4" : "#1d3444"
+                    Text { anchors.centerIn: parent; font.pixelSize: 64; color: "white"; text: modelData }
+                    MouseArea { id: press; anchors.fill: parent; onClicked: root.probe(20+index) }
+                }
+            }
+        }
+        // Beside the small picture: what the driver display shows.
+        Column {
+            objectName: "clocks"
+            visible: !full && !!nativeHost && !!playing
+            x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+            Text { width: 176; font.pixelSize: 20; color: "#9db6c4"; text: "Na zegarach:" }
+            Repeater {
+                model: ["Mapa","Mapa i czas","Wybór iPhone’a","Tylko skręt"]
+                Rectangle {
+                    objectName: "clocks"+index
+                    width: 176; height: 68; radius: 10; color: clocks===index ? "#44dec4" : "#1d3444"
+                    Text { anchors.centerIn: parent; font.pixelSize: 21; color: clocks===index ? "#07131d" : "white"; text: modelData }
+                    MouseArea { anchors.fill: parent; onClicked: root.probe(10+index) }
+                }
+            }
+        }
     }
 }

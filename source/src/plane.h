@@ -255,12 +255,17 @@ static bool draw(const Byte *picture,U w,U h,U top,U lines) {
     if(!open()) return false;
     const U t=GetTickCount();
     if(t-lastAt<Rest) Sleep(Rest-(t-lastAt));             // the other buffer may be on the display still
+    static U total,most,gap,cameAt;                       // for the log: how long the painting takes, the longest wait for a picture
+    const U began=GetTickCount();
+    if(frames && t-cameAt>gap) gap=t-cameAt;
+    cameAt=t;
     paint(next,picture,top,lines);
+    const U took=GetTickCount()-began; total+=took; if(took>most) most=took;
     if(!show(next)) return false;
     lastAt=GetTickCount(); next^=1;
     if(!frames++) ihu_log(L"[plane] the first frame is given, after %u ms",lastAt-t);
     if(frames==30) mark(false);
-    if(frames%900==0) ihu_log(L"[plane] %u frames, taken back %u times",frames,taken);
+    if(frames%300==0) { ihu_log(L"[plane] %u frames, taken back %u times; 300 painted in %u ms, the slowest %u; the longest without a picture %u ms",frames,taken,total,most,gap); total=most=gap=0; }
     return true;
 }
 // Between two pictures of a map that stands still

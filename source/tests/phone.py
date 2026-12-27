@@ -180,6 +180,11 @@ try:
     for n in range(2):
         b = u.recv(3000); assert b[0] == 128 and b[1] == 100 and struct.unpack('>HI', b[2:8]) == (n, n*441) and struct.unpack('<Q', b[-8:])[0] == n, b[:12]
         assert struct.unpack('>441h', key.decrypt(bytes(4)+b[-8:], b[12:-8], b[4:12])) == tuple(range(n*441, n*441+441)) and len(b) < 1300
+    # The app has another wish for the driver display: the phone hears it at once.
+    urls = []; zooms = []
+    while len(urls) < 1 or len(zooms) < 3: x = plistlib.loads(e.message()[2]); urls += [x['params']['url']] if x['type'] == 'showUI' else []; zooms += [x['params']] if x['type'] == 'changeMapZoomLevel' else []
+    assert [z['zoomDirection'] for z in zooms] == [0, 0, 1] and all(z['uuid'] == d[111]['uuid'] for z in zooms), zooms
+    assert urls == ['maps:/car/instrumentcluster/map?showCompass=no&showETA=yes&showSpeedLimit=user'], urls
     l.ask('POST', '/command', {'type': 'modesChanged', 'params': {'long': 'y'*40000}}); l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]}); assert l.ask('POST', '/feedback') == b''
     l.ask('TEARDOWN', '/1', {}); l.s.close(); time.sleep(.3)
     # Somebody without the key gets nothing and stops nobody.
