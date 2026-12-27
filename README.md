@@ -1,15 +1,21 @@
 # SensusCarPlay
 
-Badanie, czy na Volvo Sensus IHU 3.2 da się zrobić własny odbiornik CarPlay. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.1.0 nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Próba zrobienia własnego odbiornika CarPlay dla Volvo Sensus IHU 3.2, z osobną mapą na zegary. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **Wersja 0.2.0 łączy się z iPhone'em, ale nie pokazuje jeszcze CarPlay.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
-## 0.1.0-alpha • Sprawdzenie
+Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
-Na postoju odłącz iPhone'a i dotknij **Sprawdź**. Gdy aplikacja o to poprosi, podłącz go kablem, otwórz fabryczny CarPlay i zostaw na ekranie przez 40 s. Badanie trwa najwyżej 150 s i ma działać dalej, gdy radio zamknie aplikację. Raport `sprawdzenie.txt` trafia na pendrive do folderu `SensusCarPlay`.
+## 0.2.0-alpha • Połączenie
 
-- Układ autoryzacyjny Apple przez sterownik `IPD1:`: odczyt certyfikatu i podpis losowych danych, sprawdzony kluczem z certyfikatu. Drugi raz przy działającym CarPlay.
-- Sterowniki, karty sieciowe i porty TCP pojawiające się po podłączeniu telefonu.
-- Bonjour: ogłoszenie własnej usługi `_sensustest._tcp` i szukanie usług CarPlay.
-- Własny port na IPv6 i gniazdo Bluetooth.
-- Czy proces `DiPO.exe` można otworzyć. Program nic w nim nie zmienia.
+Na postoju odłącz iPhone'a, dotknij **Połącz** i podłącz go kablem, gdy aplikacja o to poprosi. Odblokuj telefon i zgódź się na CarPlay. Próba trwa najwyżej 3 minuty.
 
-Aplikacja nie zmienia plików ani ustawień radia. Raport nie zawiera certyfikatu, podpisu, adresów ani nazw telefonu. Aplikacji nie sprawdzano jeszcze w aucie.
+Aplikacja ogłasza własny odbiornik, wzywa iPhone'a, paruje się z nim, podpisuje połączenie układem Apple z radia i prosi o dwa obrazy: 748 × 856 na środek i 640 × 480 z mapą. Liczy obrazy i nic nie wyświetla. Dźwięk z iPhone'a jest w tym czasie odrzucany.
+
+- Na czas próby zapora radia nie wpuszcza iPhone'a do fabrycznego odbiornika (port 7000). Reguły znikają z końcem próby.
+- Aplikacja nie zmienia plików ani ustawień radia. We własnym folderze trzyma klucz odbiornika i klucze sparowanych telefonów.
+- Na pendrive, do folderu `SensusCarPlay`, trafia raport `odbiornik.txt` i `mapa.h264`: do 2 MB obrazu mapy. **Mapa może pokazywać, gdzie jesteś.** Raport nie zawiera nazw, adresów ani kluczy.
+
+Wersji 0.2.0 nie sprawdzano jeszcze w aucie. Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
+
+Licencja: GPL-3.0-or-later. Składniki: `NOTICE.txt`.
+
+Kod źródłowy jest w folderze `source`, budowanie: `python build.py`.

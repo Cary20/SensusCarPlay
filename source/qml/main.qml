@@ -1,0 +1,125 @@
+import QtQuick 2.0
+
+Item {
+    id: root
+    width: 768; height: 1024
+    property int placeX: 0
+    property int placeY: 0
+    property int placeWidth: 0
+    property int placeHeight: 0
+    property int banner: 0
+    property int full: 0
+    property int activePane: 0
+    property int nativeHost: 0
+    property int running: 0
+    property int ms: 0
+    property int step: 0
+    property int problem: 0
+    property int wall: 0
+    property int shownToPhone: 0
+    property int phone: 0
+    property int asked: 0
+    property int joined: 0
+    property int paired: 0
+    property int verified: 0
+    property int chip: 0
+    property int session: 0
+    property int offers: 0
+    property int live: 0
+    property int mainPictures: 0
+    property int mainWidth: 0
+    property int mainHeight: 0
+    property int mapPictures: 0
+    property int mapWidth: 0
+    property int mapHeight: 0
+    property int exported: 0
+    signal wantsFullScreen()
+    signal probe(int what)
+    property bool over: running>1
+    property string guide: running===4 ? "Odbiornik nie wystartował." :
+        running===3 ? "Odbiornik przerwał pracę. Zapisz raport na pendrive." :
+        running===2 ? (mapPictures ? "Mapa dotarła osobnym obrazem!" : live ? "Połączono, ale bez osobnej mapy." : joined ? "iPhone wszedł, ale nie skończył łączenia." : phone ? "iPhone jest, ale się nie połączył." : problem ? "Odbiornik nie mógł zacząć." : "Radio nie zobaczyło iPhone’a.")+(exported===1 ? " Raport jest na pendrive." : " Zapisz raport na pendrive.") :
+        running===1 ? (step<2 ? "Przygotowuję odbiornik. Jeszcze nie podłączaj iPhone’a." :
+                       live ? "iPhone połączony z nami. Poczekaj." :
+                       joined ? "iPhone się łączy. Odblokuj go i zgódź się na CarPlay." :
+                       phone ? "Wołam iPhone’a. Odblokuj go i zgódź się na CarPlay." :
+                               "Teraz odblokuj iPhone’a i podłącz go kablem.") :
+        "Odłącz iPhone’a, a potem dotknij Połącz."
+    // 0 waiting, 1 good, 2 bad
+    function none(text) { return over ? text : "czekam" }
+    function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("nie doszło"), good ? 1 : bad ? 2 : 0] }
+    property var rows: [
+        row("Zapora radia", wall===1, wall, "przepuszcza", "błąd "+(wall&65535)),
+        row("Nasz odbiornik", shownToPhone===1, shownToPhone || problem, "ogłoszony", "błąd "+(problem || (shownToPhone&65535))),
+        row("iPhone", asked>=200 && asked<300, asked, "przyjął wezwanie", asked===1 ? "nie odpowiada" : "odmówił: "+asked),
+        row("Połączenie z nami", joined, false, "jest", ""),
+        row("Parowanie", verified===1, verified===2 || paired===2, "gotowe", "odrzucone"),
+        row("Autoryzacja Apple", chip>0 && chip<65536, chip>=65536, "podpisane", "układ nie podpisał"),
+        row("Drugi ekran", offers===1, offers===2, "iPhone go obsługuje", "iPhone go nie zna"),
+        row("Obraz na środek", mainPictures, false, mainWidth+" × "+mainHeight+"   •   "+mainPictures, ""),
+        row("Mapa na zegary", mapPictures, false, mapWidth+" × "+mapHeight+"   •   "+mapPictures, "")
+    ]
+    Rectangle {
+        id: pane
+        visible: activePane || !nativeHost
+        x: placeX; y: placeY
+        width: placeWidth || root.width; height: placeHeight || root.height
+        color: "#07131d"; clip: true
+        MouseArea { anchors.fill: parent; enabled: !full; onClicked: root.wantsFullScreen() }
+        Text {
+            id: title
+            x: 28; y: 24; font.pixelSize: 32; color: "white"; text: "SensusCarPlay"
+        }
+        Text {
+            anchors.right: parent.right; anchors.rightMargin: 28; anchors.baseline: title.baseline
+            font.pixelSize: 22; color: "#9db6c4"
+            text: running===1 ? Math.floor(ms/1000)+" s" : "0.2.0"
+        }
+        Text {
+            id: help
+            x: 28; anchors.top: title.bottom; anchors.topMargin: 16; width: parent.width-56
+            wrapMode: Text.WordWrap; font.pixelSize: 26; color: running===3 || running===4 ? "#ffca81" : "#77e4d3"
+            text: full || !nativeHost ? guide : running ? guide : "Dotknij, aby otworzyć na pełnym ekranie."
+        }
+        Column {
+            visible: !!full || !nativeHost
+            x: 28; anchors.top: help.bottom; anchors.topMargin: 22; width: parent.width-56
+            Repeater {
+                model: 9
+                Item {
+                    width: parent.width; height: 54
+                    Rectangle { width: parent.width; height: 1; color: "#1d3444" }
+                    Text { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 25; color: "white"; text: rows[index][0] }
+                    Text {
+                        objectName: "row"+index
+                        anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; font.pixelSize: 25
+                        color: ["#9db6c4","#44dec4","#ffca81"][rows[index][2]]; text: rows[index][1]
+                    }
+                }
+            }
+        }
+        Text {
+            visible: !!full || !nativeHost
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 124; x: 28; width: parent.width-56
+            wrapMode: Text.WordWrap; font.pixelSize: 17; color: "#7f98a6"
+            text: "Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI). GPL-3.0, bez gwarancji."
+        }
+        Row {
+            visible: !!full || !nativeHost
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 34; x: 28; spacing: 14
+            Repeater {
+                model: 2
+                Rectangle {
+                    objectName: "button"+index
+                    width: (pane.width-70)/2; height: 80; radius: 12
+                    color: !tap.enabled ? "#2b4352" : index ? "#ffe494" : "#44dec4"
+                    Text {
+                        anchors.centerIn: parent; font.pixelSize: 26; color: tap.enabled ? "#07131d" : "#9db6c4"
+                        text: index ? ["Na pendrive","Zapisano na pendrive","Brak pendrive’a","Błąd zapisu"][exported] : running===1 ? "Łączę…" : running ? "Połącz ponownie" : "Połącz"
+                    }
+                    MouseArea { id: tap; anchors.fill: parent; enabled: index ? over : running!==1; onClicked: root.probe(index+1) }
+                }
+            }
+        }
+    }
+}

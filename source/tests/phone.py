@@ -1,0 +1,176 @@
+"""A pretended iPhone for tests/host.cpp, with the 'cryptography' package and plistlib as the second opinion.
+usage: phone.py <host program> <work folder>"""
+import hashlib, os, plistlib, socket, struct, subprocess, sys, time
+from cryptography.hazmat.primitives.asymmetric import x25519, ed25519, padding
+from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.exceptions import InvalidTag
+import re
+host, work = sys.argv[1:3]
+raw = lambda k: k.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+sha = lambda *p: hashlib.sha512(b''.join(p)).digest()
+hkdf = lambda key, salt, info: HKDF(hashes.SHA512(), 32, salt.encode(), info.encode()).derive(key)
+label = lambda s: b'\0\0\0\0' + s.encode()
+N = int(re.search(r'N_HEX\[\] = "(\w+)"', open(os.path.join(os.path.dirname(__file__), '../src/crypto.c')).read()).group(1), 16)
+def tlv(*items):
+    o = b''
+    for t, v in items:
+        while True:
+            o += bytes([t, min(len(v), 255)]) + v[:255]; last, v = len(v) >= 255, v[255:]
+            if not v: break
+    return o
+def untlv(b):
+    o, i, last = {}, 0, None
+    while i < len(b):
+        t, n = b[i], b[i+1]; v = b[i+2:i+2+n]; i += 2+n
+        o[t] = o[t]+v if last == t else v
+        last = t if n == 255 else None
+    return o
+class Line:
+    def __init__(s, port):
+        s.s = socket.create_connection(('::1', port)); s.s.settimeout(8); s.k = None; s.box = s.plain = b''; s.cseq = 0
+    def on(s, write, read): s.k = (ChaCha20Poly1305(write), ChaCha20Poly1305(read)); s.i = s.o = 0
+    def send(s, b, pieces=0):
+        if s.k:
+            o = b''
+            for i in range(0, len(b), 0x4000):
+                part = b[i:i+0x4000]; h = struct.pack('<H', len(part)); o += h + s.k[0].encrypt(struct.pack('<IQ', 0, s.o), part, h); s.o += 1
+            b = o
+        for i in range(0, len(b), pieces or len(b)): s.s.sendall(b[i:i+(pieces or len(b))]); pieces and time.sleep(.001)
+    def more(s):
+        d = s.s.recv(65536)
+        if not d: raise EOFError
+        if not s.k: s.plain += d; return
+        s.box += d
+        while len(s.box) >= 2:
+            n = struct.unpack('<H', s.box[:2])[0]
+            if len(s.box) < 18+n: break
+            s.plain += s.k[1].decrypt(struct.pack('<IQ', 0, s.i), s.box[2:18+n], s.box[:2]); s.i += 1; s.box = s.box[18+n:]
+    def message(s):
+        while b'\r\n\r\n' not in s.plain: s.more()
+        h, s.plain = s.plain.split(b'\r\n\r\n', 1); h = h.decode().split('\r\n'); f = dict(x.split(': ', 1) for x in h[1:])
+        n = int(f.get('Content-Length', 0))
+        while len(s.plain) < n: s.more()
+        b, s.plain = s.plain[:n], s.plain[n:]
+        return h[0], f, b
+    def ask(s, method, path, body=b'', want=200, pieces=0):
+        s.cseq += 1
+        if isinstance(body, dict): body = plistlib.dumps(body, fmt=plistlib.FMT_BINARY)
+        s.send(f'{method} {path} RTSP/1.0\r\nCSeq: {s.cseq}\r\nContent-Length: {len(body)}\r\n\r\n'.encode()+body, pieces)
+        h, f, b = s.message()
+        assert h.startswith(f'RTSP/1.0 {want} ') and f['CSeq'] == str(s.cseq), (method, path, h)
+        return plistlib.loads(b) if f.get('Content-Type', '').endswith('plist') else b
+me, my_id = ed25519.Ed25519PrivateKey.generate(), b'5F2B7A10-0000-4000-8000-00000000ABCD'
+def pair(l, code='3939', forge=False):
+    m2 = untlv(l.ask('POST', '/pair-setup', tlv((6, b'\1'), (0, b'\0')), pieces=7)); assert m2[6] == b'\2'
+    a, pad = int.from_bytes(os.urandom(32), 'big'), lambda n: n.to_bytes(384, 'big')
+    A, B = pow(5, a, N), int.from_bytes(m2[3], 'big')
+    H = lambda *p: int.from_bytes(sha(*p), 'big')
+    k, x, u = H(pad(N), pad(5)), H(m2[2], sha(b'Pair-Setup:', code.encode())), H(pad(A), pad(B))
+    S = pow((B-k*pow(5, x, N)) % N, a+u*x, N); K = sha(S.to_bytes((S.bit_length()+7)//8, 'big'))
+    M = sha(bytes(p ^ q for p, q in zip(sha(pad(N)), sha(b'\5'))), sha(b'Pair-Setup'), m2[2], pad(A), pad(B), K)
+    m4 = untlv(l.ask('POST', '/pair-setup', tlv((6, b'\3'), (3, pad(A)), (4, M))))
+    if code != '3939': assert m4 == {6: b'\4', 7: b'\2'}; return
+    assert m4 == {6: b'\4', 4: sha(pad(A), M, K)}
+    key = ChaCha20Poly1305(hkdf(K, 'Pair-Setup-Encrypt-Salt', 'Pair-Setup-Encrypt-Info'))
+    sig = me.sign(hkdf(K, 'Pair-Setup-Controller-Sign-Salt', 'Pair-Setup-Controller-Sign-Info')+my_id+raw(me.public_key()))
+    if forge: sig = bytes([sig[0] ^ 1])+sig[1:]
+    m6 = untlv(l.ask('POST', '/pair-setup', tlv((6, b'\5'), (5, key.encrypt(label('PS-Msg05'), tlv((1, my_id), (3, raw(me.public_key())), (10, sig)), b'')))))
+    if forge: assert m6 == {6: b'\6', 7: b'\2'}; return
+    assert m6[6] == b'\6'
+    s = untlv(key.decrypt(label('PS-Msg06'), m6[5], b''))
+    ed25519.Ed25519PublicKey.from_public_bytes(s[3]).verify(s[10], hkdf(K, 'Pair-Setup-Accessory-Sign-Salt', 'Pair-Setup-Accessory-Sign-Info')+s[1]+s[3])
+    return s[1], s[3]
+def verify(l, car, stranger=False):
+    e = x25519.X25519PrivateKey.generate()
+    m2 = untlv(l.ask('POST', '/pair-verify', tlv((6, b'\1'), (3, raw(e.public_key()))))); assert m2[6] == b'\2'
+    z = e.exchange(x25519.X25519PublicKey.from_public_bytes(m2[3])); key = ChaCha20Poly1305(hkdf(z, 'Pair-Verify-Encrypt-Salt', 'Pair-Verify-Encrypt-Info'))
+    s = untlv(key.decrypt(label('PV-Msg02'), m2[5], b'')); assert s[1] == car[0]
+    ed25519.Ed25519PublicKey.from_public_bytes(car[1]).verify(s[10], m2[3]+car[0]+raw(e.public_key()))
+    who = ed25519.Ed25519PrivateKey.generate() if stranger else me
+    m4 = untlv(l.ask('POST', '/pair-verify', tlv((6, b'\3'), (5, key.encrypt(label('PV-Msg03'), tlv((1, my_id), (10, who.sign(raw(e.public_key())+my_id+m2[3]))), b'')))))
+    if stranger: assert m4 == {6: b'\4', 7: b'\2'}; return
+    assert m4 == {6: b'\4'}
+    l.on(hkdf(z, 'Control-Salt', 'Control-Write-Encryption-Key'), hkdf(z, 'Control-Salt', 'Control-Read-Encryption-Key'))
+    return z
+def auth(l):
+    e = x25519.X25519PrivateKey.generate(); mine = raw(e.public_key())
+    b = l.ask('POST', '/auth-setup', b'\1'+mine); theirs = b[:32]; n = struct.unpack('>I', b[32:36])[0]
+    assert b[36:36+n] == open(work+'/data/cert.p7b', 'rb').read(); m = struct.unpack('>I', b[36+n:40+n])[0]; sig = b[40+n:]; assert m == len(sig) == 128
+    z = e.exchange(x25519.X25519PublicKey.from_public_bytes(theirs)); d = lambda s: hashlib.sha1(s+z).digest()[:16]
+    sig = Cipher(algorithms.AES(d(b'AES-KEY')), modes.CTR(d(b'AES-IV'))).decryptor().update(sig)
+    pub = serialization.load_pem_private_key(open(work+'/data/key.pem', 'rb').read(), None).public_key()
+    pub.verify(sig, hashlib.sha1(theirs+mine).digest(), padding.PKCS1v15(), Prehashed(hashes.SHA1()))
+def picture(size):
+    f = work+f'/{size}.mp4'
+    subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc=size={size}:rate=10:duration=1', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-profile:v', 'high', f])
+    b = open(f, 'rb').read(); i = b.index(b'avcC'); box = b[i-4:i-4+struct.unpack('>I', b[i-4:i])[0]]
+    p = subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'packet=pos,size', '-of', 'csv=p=0', f]).decode().split()
+    return box, [b[int(q):int(q)+int(s)] for s, q in (x.strip(',').split(',') for x in p)]
+def stream(port, z, id, size, spoil=False):
+    s = socket.create_connection(('::1', port)); key = ChaCha20Poly1305(hkdf(z, f'DataStream-Salt{id}', 'DataStream-Output-Encryption-Key'))
+    box, pics = picture(size); head = lambda n, op: struct.pack('<IB', n, op)+os.urandom(123)
+    b = head(len(box)-8, 1)+box[8:]
+    for i, p in enumerate(pics):
+        h = head(len(p)+16, 0); c = key.encrypt(struct.pack('<IQ', 0, i), p, h)
+        if spoil: b += h+bytes(16)+c[16:]
+        b += h+c
+        if i == 2: b += head(0, 2)
+    for i in range(0, len(b), 1500): s.sendall(b[i:i+1500])
+    return s, len(pics)
+prog = subprocess.Popen([host, work+'/data', '60'], stdout=subprocess.PIPE, text=True)
+try:
+    port = 0
+    while not port:
+        t = prog.stdout.readline(); assert t; port = int(t.split()[1]) if t.startswith('port') else 0
+    junk = Line(port); junk.s.sendall(b'\0'*20000)
+    try: assert not junk.s.recv(10)
+    except ConnectionResetError: pass
+    l = Line(port); l.ask('OPTIONS', '*'); l.ask('SETUP', '/1', {}, 470); l.ask('POST', '/auth-setup', b'x', 500)
+    assert pair(l, '1234') is None and pair(l, forge=True) is None
+    car = pair(l); verify(l, car, stranger=True); l.s.close()
+    # A second visit: paired already, everything on one line.
+    l = Line(port); info = l.ask('GET', '/info', {'qualifier': ['txtAirPlay']}); auth(l); z = verify(l, car); info2 = l.ask('GET', '/info'); assert info == info2
+    d = {x['type']: x for x in info['displays']}
+    assert (d[110]['widthPixels'], d[110]['heightPixels'], d[111]['widthPixels'], d[111]['heightPixels']) == (748, 856, 640, 480) and d[111]['initialURL'].startswith('maps:')
+    assert info['features'] == 0x6144540380 and info['modes']['appStates'][1]['speechMode'] == -1.0 and len(info['audioFormats']) == 9 and len(info['hidDevices'][0]['hidDescriptor']) == 109
+    l.ask('SETUP', 'rtsp://x/1', b'nope', 400); l.ask('SETUP', '/1', b'bplist00'+b'\xff'*60, 400)
+    t = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); t.bind(('::1', 0)); t.settimeout(5)
+    s = l.ask('SETUP', '/1', {'timingPort': t.getsockname()[1], 'features': ['viewAreas', 'altScreen'], 'name': 'Private Name', 'keepAliveLowPower': True}, pieces=11)
+    assert 'altScreen' in s['enabledFeatures'] and s['keepAlivePort']
+    q, a = t.recvfrom(99); assert len(q) == 32 and q[1] == 210 and a[1] == s['timingPort']; now = 0xEE00000012345678
+    t.sendto(bytes([128, 211, 0, 7])+bytes(4)+q[24:]+struct.pack('>QQ', now, now), a)
+    time.sleep(.2); t.sendto(bytes([128, 210, 0, 7])+bytes(20)+b'ABCDEFGH', a)
+    while True:
+        r = t.recv(99)
+        if r[1] == 211: break
+    x, y = struct.unpack('>QQ', r[16:]); assert r[8:16] == b'ABCDEFGH' and 0 <= x-now < 1 << 32 and y >= x, (hex(x), hex(now))
+    e = Line(s['eventPort']); e.on(hkdf(z, 'Events-Salt', 'Events-Read-Encryption-Key'), hkdf(z, 'Events-Salt', 'Events-Write-Encryption-Key'))
+    big = 17293822569102704642
+    m = l.ask('SETUP', '/1', {'streams': [{'type': 110, 'streamConnectionID': big}]})['streams'][0]
+    l.ask('RECORD', '/1')
+    said = [e.message() for _ in range(2)]; assert all(x[0] == 'POST /command RTSP/1.0' for x in said)
+    said = [plistlib.loads(x[2]) for x in said]; assert [x['type'] for x in said] == ['showUI', 'forceKeyFrame'] and said[0]['params'] == {'uuid': d[111]['uuid'], 'url': 'maps:/car/instrumentcluster/map'}
+    e.send(b'RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\nRTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n'); e.ask('POST', '/command', {'type': 'x'})
+    s1, n1 = stream(m['dataPort'], z, big, '748x856')
+    m = l.ask('SETUP', '/1', {'streams': [{'type': 111, 'streamConnectionID': 7}, {'type': 100, 'audioType': 'media', 'audioFormat': 0x800, 'streamConnectionID': 9}, {'type': 130}]})['streams']
+    assert [x['type'] for x in m] == [111, 100] and m[1]['streamConnectionID'] == 9
+    s2, n2 = stream(m[0]['dataPort'], z, 7, '640x480', spoil=True)
+    u = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); u.sendto(b'x'*200, ('::1', m[1]['dataPort'])); time.sleep(.5)
+    assert l.ask('POST', '/feedback') == {'streams': [{'type': 100, 'sampleRate': 44100}]}
+    l.ask('POST', '/command', {'type': 'modesChanged', 'params': {'long': 'y'*40000}}); l.ask('TEARDOWN', '/1', {'streams': [{'type': 100}]}); assert l.ask('POST', '/feedback') == b''
+    l.ask('TEARDOWN', '/1', {}); l.s.close(); time.sleep(.3)
+    # Somebody without the key gets nothing and stops nobody.
+    b = Line(port); b.ask('GET', '/info'); b.s.close()
+finally:
+    open(work+'/data/stop', 'w').close(); out = prog.communicate(timeout=20)[0]; print(out)
+assert prog.returncode == 0
+st = out.split('status ')[1]
+assert f'main {n1} 748x856 map {n2} 640x480 broken {n2} audio 1 ended 1' in st and 'paired 1 verified 1 chip 1 session 1 offers 1 live 1 events 1' in st, st
+assert 'Private' not in out and my_id.decode() not in out
+n = subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames,width,height', '-of', 'csv=p=0', work+'/data/map.h264']).decode().strip()
+assert n == f'640,480,{n2}', n
+print('OK')
