@@ -1,326 +1,320 @@
 # SensusCarPlay
 
-Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **W aucie działają: obraz na środku i dotyk, mapa z informacjami o trasie na zegarach bez mrugania, muzyka, Siri i rozmowy telefoniczne.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+An independent CarPlay receiver for Volvo Sensus IHU 3.2: CarPlay on the centre screen and a separate map on the driver display. Package 0x000000E9. This is an unofficial project, not affiliated with Volvo or Apple, and you use it at your own risk. **Working in the car: the picture on the centre screen and touch, the map with route information on the driver display without flicker, music, Siri and phone calls.** In Homebrew, add `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
-## SensusTube 0.1.0-alpha • Filmy z iPhone'a (próba)
+## 1.0.5-beta • Start with the car (experimental)
 
-Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże na ekranie auta film z iPhone'a, na przykład z YouTube, po kablu. **Ta wersja jeszcze nie odtwarza filmów.** Sprawdza, czy iPhone pokaże auto na liście AirPlay i jaki adres filmu przyśle. W aucie jeszcze jej nie sprawdzano, a testy rób tylko na postoju. Instrukcja i źródła: https://github.com/klusekP/SensusTube
+The **Start with the car** switch in the settings works again. It is off by default. **This feature has not been tested in the car yet.**
 
-Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
+1. Open the app, go to the settings and turn the switch on.
+2. Turn the car off, lock it and wait a few minutes until the radio has shut down completely. Then start the car and wait about 2 minutes.
+3. Open the app. This has to succeed **once** before autostart is turned on permanently.
+4. The next time you start the car, connect the iPhone after about 2 minutes. CarPlay should open by itself.
 
-## 1.0.5-beta • Start razem z autem (eksperymentalny)
+**If the app does not open** (the spinner keeps turning forever):
+- Restart the radio. Autostart turns itself off for the next start until the app's window has opened at least once.
+- After two failed starts the switch turns off for good.
+- You can also insert a USB drive with a file named `SensusCarPlay-off.txt` (it can be empty). It turns autostart off within about 10 seconds and saves the reports to the USB drive. Then restart the radio and delete that file from the USB drive.
 
-W ustawieniach znów działa przełącznik **Start with the car**. Domyślnie jest wyłączony. **Tej funkcji w aucie jeszcze nie sprawdzano.**
+## 1.0.4-beta • Calls started right after connecting
 
-1. Otwórz aplikację, wejdź w ustawienia i włącz przełącznik.
-2. Wyłącz auto, zamknij je i odczekaj kilka minut, aż radio całkiem się wyłączy. Potem uruchom auto i odczekaj około 2 minut.
-3. Otwórz aplikację. Musi się to udać **raz**, zanim autostart zostanie włączony na stałe.
-4. Przy następnym uruchomieniu auta podłącz iPhone'a po około 2 minutach. CarPlay powinien otworzyć się sam.
+- A call now waits until the car's Bluetooth has let go of the phone (usually about 1 s, at most 2.5 s after connecting). This only affects calls started immediately after the iPhone is connected. This change has not been tested in the car yet.
 
-**Gdy aplikacja się nie otwiera** (kółko kręci się bez końca):
-- Uruchom radio ponownie. Autostart sam wyłącza się na następny start, dopóki okno aplikacji choć raz się nie otworzy.
-- Po dwóch nieudanych startach przełącznik wyłącza się na dobre.
-- Możesz też włożyć pendrive z plikiem `SensusCarPlay-off.txt` (może być pusty). Wyłącza autostart w około 10 sekund i zapisuje raporty na pendrivie. Potem uruchom radio ponownie i usuń ten plik z pendrive'a.
+## 1.0.3-beta • New icon, sound stays after choosing CarPlay on the driver display
 
-## 1.0.4-beta • Rozmowa zaczęta zaraz po podłączeniu
+- A new, dark and calmer icon. Only the plus is in colour.
+- After you choose CarPlay on the driver display, the app no longer closes its own window, because that made the sound disappear.
+- An attempt to fix the bottom tile, which turns into an empty “iPhone” after that choice (not tested in the car yet). If it still changes, open the app from the app list.
 
-- Rozmowa czeka, aż Bluetooth auta puści telefon (zwykle ok. 1 s, najwyżej 2,5 s od podłączenia). Dotyczy tylko rozmów zaczętych od razu po podłączeniu iPhone'a. Tej zmiany w aucie jeszcze nie sprawdzano.
+## 1.0.2-beta • Apple CarPlay back in the source list
 
-## 1.0.3-beta • Nowa ikona, dźwięk zostaje po wyborze CarPlay na zegarach
+- “Apple CarPlay” could disappear completely from the media list on the driver display. The radio builds this list once and remembers it, so if it did so a moment too early, CarPlay never appeared. The app now makes the radio rebuild the list after the iPhone is connected and after it is disconnected.
+- **Not tested in the car yet.**
 
-- Nowa, ciemna i spokojniejsza ikona. Kolorowy jest tylko plus.
-- Po wyborze CarPlay na zegarach aplikacja nie zamyka już swojego okna, bo ginął przez to dźwięk.
-- Próba naprawy dolnego kafelka, który po takim wyborze zmienia się w pusty „iPhone” (jeszcze niesprawdzona w aucie). Jeśli nadal się zmienia, otwórz aplikację z listy aplikacji.
+## 1.0.1-beta • The app opens again, the tile after choosing CarPlay on the driver display
 
-## 1.0.2-beta • Apple CarPlay znów na liście źródeł
+- **Important: in 1.0.0, turning on “Start with the car” prevented the app from opening after the car was restarted** (the radio showed a spinner forever). Starting with the car has been removed and the switch is inactive. Disconnect the iPhone, install this version and restart the radio.
+- The small view has a **Full screen** button in the middle, with the connection status above it. The iPhone's picture is now shown only in full screen.
+- Every time the iPhone is connected, the app asks for full screen, also when the radio has moved it back to a tile.
+- After CarPlay was chosen on the driver display, the radio hid the app's window and left the factory CarPlay (“iPhone”) on the fourth tile, where it was empty. The app now returns to the screen by itself, and the tile gets the app's number back.
+- The radio assigns numbers to apps itself. To let the app learn its own number, **open it once from the app list** with the phone connected and leave it on the screen for a few seconds.
+- When the window has to be reopened, the sound disappears for a few seconds.
+- The change is in the radio's memory. The radio saves the tile layout itself when it shuts down, just as it does after you tap an app's icon.
+- **Not tested in the car yet, try it only while parked.**
 
-- „Apple CarPlay” potrafiło całkiem zniknąć z listy mediów na zegarach. Radio układa tę listę raz i ją zapamiętuje, więc gdy zrobiło to chwilę za wcześnie, CarPlay już się nie pojawiał. Aplikacja każe teraz ułożyć listę od nowa po podłączeniu i po odłączeniu iPhone'a.
-- **W aucie jeszcze nie sprawdzano.**
+## 1.0.0-beta • New screen
 
-## 1.0.1-beta • Aplikacja znów się otwiera, kafelek po wyborze CarPlay na zegarach
+- When the app opens, there is a single **Connect** button in the middle. Disconnect the iPhone, tap the button, then connect the phone with a cable.
+- The gear in the top right corner, visible when no phone is connected, opens the settings with two tabs: **Settings** and **Test**. **Test** holds the whole previous screen with the report and the buttons.
+- **Do not turn on “Start with the car” in this version.** The app did not open after the car was restarted.
 
-- **Ważne: w 1.0.0 włączone „Start with the car” blokowało otwieranie aplikacji po ponownym uruchomieniu auta** (radio kręciło kółkiem bez końca). Start z autem jest usunięty, a przełącznik nieaktywny. Odłącz iPhone'a, zainstaluj tę wersję i uruchom radio ponownie.
-- W małym widoku jest na środku przycisk **Full screen**, a nad nim stan połączenia. Obraz z iPhone'a jest teraz tylko na pełnym ekranie.
-- Po każdym podłączeniu iPhone'a aplikacja prosi o pełny ekran, także gdy radio cofnęło ją do kafelka.
-- Po wyborze CarPlay na zegarach radio chowało okno aplikacji i zostawiało na czwartym kafelku fabryczny CarPlay („iPhone”), który był pusty. Aplikacja wraca teraz sama na ekran, a kafelek dostaje z powrotem jej numer.
-- Radio nadaje aplikacjom numery samo. Aby aplikacja poznała swój, **otwórz ją raz z listy aplikacji** przy podłączonym telefonie i zostaw na ekranie przez kilka sekund.
-- Gdy okno trzeba otworzyć na nowo, dźwięk znika na kilka sekund.
-- Zmiana jest w pamięci radia. Radio samo zapisuje układ kafelków przy wyłączaniu, tak jak po dotknięciu ikony aplikacji.
-- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+## 0.21.1-alpha • The “iPhone” tile opens our app
 
-## 1.0.0-beta • Nowy ekran
+- After several source changes on the driver display, the factory CarPlay (“iPhone” with a logo) stayed on the bottom tile while our app kept running out of sight. Tapping that tile should now open our app. The sound may disappear for a moment.
+- **Not tested in the car yet.**
 
-- Po otwarciu aplikacji na środku jest jeden przycisk **Connect**. Odłącz iPhone'a, dotknij go, a potem podłącz telefon kablem.
-- Zębatka w prawym górnym rogu, widoczna bez podłączonego telefonu, otwiera ustawienia z dwiema zakładkami: **Settings** i **Test**. W **Test** jest cały dotychczasowy ekran z raportem i przyciskami.
-- **Nie włączaj „Start with the car” w tej wersji.** Po ponownym uruchomieniu auta aplikacja się nie otwierała.
+## 0.21.0-alpha • Calls the way the factory CarPlay does them
 
-## 0.21.1-alpha • Kafelek „iPhone” otwiera naszą aplikację
+- For calls, the iPhone is offered the same audio formats as by the factory CarPlay (8, 16 and 24 kHz). Previously it chose 32 kHz, which the radio's call output does not accept.
+- Before a call, the microphone driver is switched to call mode with echo cancellation, and switched back afterwards.
+- While CarPlay is in use, the radio is asked to release Bluetooth, and to restore it after the iPhone is disconnected. **If Bluetooth does not come back by itself, open the app again or turn it on in the radio's settings.**
+- The map on the driver display reaches lower, almost to the thin line, and the directions are spaced away from the top edge.
+- Tested in the car (V90CC, IHU 3.2): calls and the new map position work.
 
-- Po kilku zmianach źródła na zegarach w dolnym kafelku zostawał fabryczny CarPlay („iPhone” z logo), a nasza aplikacja działała niewidoczna. Teraz dotknięcie tego kafelka ma otworzyć naszą aplikację. Dźwięk może na chwilę zniknąć.
-- **W aucie jeszcze nie sprawdzano.**
+## 0.20.2-alpha • Choosing CarPlay on the driver display
 
-## 0.21.0-alpha • Rozmowy tak, jak w fabrycznym CarPlay
+- Working in the car: “Apple CarPlay” is in the source list and disappears after the phone is disconnected.
+- After CarPlay was chosen on the driver display, the radio put its own CarPlay on the fourth tile and closed the app's window, and the sound with it. The app now asks the radio to open the window again. The connection to the iPhone and the map on the driver display are not interrupted.
+- The text on the media tile is sent once more after such a choice.
+- **Not tested in the car yet, try it only while parked.**
 
-- iPhone dostaje dla rozmów te same formaty dźwięku co od fabrycznego CarPlay (8, 16 i 24 kHz). Wcześniej wybierał 32 kHz, którego wyjście rozmów w radiu nie przyjmuje.
-- Przed rozmową sterownik mikrofonu jest przełączany w tryb rozmowy z usuwaniem echa, a po niej z powrotem.
-- Na czas CarPlay radio jest proszone o zwolnienie Bluetooth, a po odłączeniu iPhone'a o jego przywrócenie. **Gdyby Bluetooth nie wrócił sam, otwórz aplikację jeszcze raz albo włącz go w ustawieniach radia.**
-- Mapa na zegarach sięga niżej, prawie do cienkiej linii, a wskazówki mają odstęp od górnej krawędzi.
-- Sprawdzone w aucie (V90CC, IHU 3.2): rozmowy i nowe położenie mapy działają.
+## 0.20.1-alpha • Steering wheel buttons
 
-## 0.20.2-alpha • Wybór CarPlay na zegarach
+- Some presses of “next”, “previous” and “play/pause” were lost. The app now reads them more often and does not mistake the start of a new press for the end of the previous one.
+- **Not tested in the car yet.**
 
-- W aucie działa: „Apple CarPlay” jest na liście źródeł i znika po odłączeniu telefonu.
-- Po wyborze CarPlay na zegarach radio wkładało na czwarty kafelek swój własny CarPlay i zamykało okno aplikacji, a z nim dźwięk. Aplikacja prosi teraz radio o ponowne otwarcie okna. Połączenie z iPhone'em i mapa na zegarach nie są przerywane.
-- Napis na kafelku mediów jest po takim wyborze wysyłany jeszcze raz.
-- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+## 0.20.0-alpha • Apple CarPlay in the source list (attempt)
 
-## 0.20.1-alpha • Przyciski na kierownicy
+- The radio adds “Apple CarPlay” to the source list only when its own CarPlay program answers that it has a phone. The app now sets that answer while the iPhone is connected and reverts it at the end.
+- The change is only in the radio's memory. No file in the car is changed, and restarting the radio removes it.
+- **Not tested in the car yet, try it only while parked.**
 
-- Część naciśnięć „następny”, „poprzedni” i „odtwarzaj/pauza” ginęła. Aplikacja odczytuje je teraz częściej i nie myli początku nowego naciśnięcia z końcem poprzedniego.
-- **W aucie jeszcze nie sprawdzano.**
+## 0.19.0-alpha • Source list on the driver display, another approach
 
-## 0.20.0-alpha • Apple CarPlay na liście źródeł (próba)
+- 0.18.0 in the car: the media tile shows “Media from Apple CarPlay”, but CarPlay is still missing from the source list on the driver display.
+- The app sends three more of the factory CarPlay's events, including the one about media for the driver display.
+- The **Get screen programs** button copies to a USB drive the two radio programs that draw the tiles and the source list, for analysis at home. It only reads them. These are Volvo's files: do not publish them.
+- **Not tested in the car yet, try it only while parked.** If the screen goes dark while copying, remove the USB drive.
 
-- Radio dodaje „Apple CarPlay” do listy źródeł tylko wtedy, gdy jego własny program CarPlay odpowie, że ma telefon. Aplikacja ustawia teraz tę odpowiedź na czas połączenia z iPhone'em i cofa ją na końcu.
-- Zmiana jest tylko w pamięci radia. Żaden plik auta nie jest zmieniany, a restart radia ją usuwa.
-- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+## 0.18.0-alpha • Tiles and source list, second approach
 
-## 0.19.0-alpha • Lista źródeł przy zegarach, kolejne podejście
+- In 0.17.0 the buttons worked in the car, but the text on the tiles and the source list did not change.
+- The app now also sends the radio's screen the events the factory CarPlay uses to say: there is an iPhone, playing, paused, disconnected.
+- **Not tested in the car yet, try it for the first time only while parked.** If the radio behaves strangely, tap **Stop** and disconnect the iPhone.
 
-- 0.18.0 w aucie: kafelek mediów pokazuje „Multimedia z Apple CarPlay”, ale na liście źródeł przy zegarach CarPlay nadal nie ma.
-- Aplikacja wysyła trzy kolejne zdarzenia fabrycznego CarPlay, w tym to o mediach dla zegarów.
-- Przycisk **Get screen programs** kopiuje na pendrive dwa programy radia, które rysują kafelki i listę źródeł, do analizy w domu. Tylko je czyta. To pliki Volvo: nie publikuj ich.
-- **W aucie jeszcze nie sprawdzano, próbuj na postoju.** Jeśli ekran zgaśnie podczas kopiowania, wyjmij pendrive.
+## 0.17.0-alpha • Buttons in the car and CarPlay in the source list
 
-## 0.18.0-alpha • Kafelki i lista źródeł, drugie podejście
+- The next, previous and play/pause buttons on the steering wheel and below the screen: when CarPlay is the source, the radio passes them only to the factory CarPlay. The app now reads them from there and passes them to the iPhone.
+- After the iPhone connects, the app reports to the radio that CarPlay is running, as the factory one does. “Apple CarPlay” should appear in the source list, also on the driver display. Choosing it in the list on the driver display plays music from the iPhone.
+- Source switching from 0.16.0 works in the car.
+- **The buttons and the source list have not been tested in the car yet, try them for the first time only while parked.**
 
-- W 0.17.0 przyciski zadziałały w aucie, ale napisy na kafelkach i lista źródeł się nie zmieniły.
-- Teraz aplikacja wysyła do ekranu radia także zdarzenia, którymi fabryczny CarPlay mówi: jest iPhone, gra, pauza, odłączony.
-- **W aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.** Gdyby radio zachowywało się dziwnie, dotknij **Stop** i odłącz iPhone'a.
+## 0.16.0-alpha • CarPlay is the radio's audio source
 
-## 0.17.0-alpha • Przyciski w aucie i CarPlay na liście źródeł
+- When you play music from the iPhone, the app asks the radio to switch the source to “CarPlay”, as the factory CarPlay does. When you choose FM radio, the iPhone should stop.
+- After the iPhone is disconnected, and after **Stop**, the app asks for the previous source to be restored.
+- If the radio refuses, the method from 0.15.1 is used: the iPhone plays and FM is muted.
+- After music is stopped in CarPlay, the radio does not come back by itself: choose it on the media tile. The factory CarPlay behaves the same way.
+- The libraries from 0.15.3 were copied in the car without problems.
+- **Not tested in the car yet, try it for the first time only while parked.** If the radio behaves strangely, tap **Stop** and choose a source on the radio.
 
-- Przyciski następny, poprzedni i play/pauza na kierownicy i pod ekranem: gdy źródłem jest CarPlay, radio przekazuje je tylko fabrycznemu CarPlay. Aplikacja odczytuje je teraz stamtąd i przekazuje do iPhone'a.
-- Po połączeniu iPhone'a aplikacja zgłasza radiu, że CarPlay działa, tak jak fabryczny. „Apple CarPlay” powinien pojawić się na liście źródeł, także przy zegarach. Wybranie go na liście przy zegarach puszcza muzykę z iPhone'a.
-- Przełączanie źródeł z 0.16.0 działa w aucie.
-- **Przycisków i listy źródeł w aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.**
+## 0.15.3-alpha • More careful copying of the DiPO libraries
 
-## 0.16.0-alpha • Źródłem dźwięku radia jest CarPlay
+- **0.15.2 froze the radio** after **Get DiPO libraries** was tapped (seen in the car, cause not established). Do not use that button in 0.15.2.
+- The app now reads the libraries only from the memory of the running `DiPO.exe`, loads nothing extra and does not look into other programs. It first saves the files in its own folder and then to the USB drive, slowly and at low priority. It stops by itself after 5 minutes.
+- **Not tested in the car yet. Try it only while parked.** If the screen goes dark, remove the USB drive.
 
-- Gdy puścisz muzykę z iPhone'a, aplikacja prosi radio o przełączenie źródła na „CarPlay”, tak jak fabryczny CarPlay. Po wybraniu radia FM iPhone powinien się zatrzymać.
-- Po odłączeniu iPhone'a i po **Stop** aplikacja prosi o powrót poprzedniego źródła.
-- Jeśli radio odmówi, działa sposób z 0.15.1: iPhone gra, a FM jest wyciszone.
-- Po zatrzymaniu muzyki w CarPlay radio nie wraca samo: wybierz je w kafelku mediów. Tak robi też fabryczny CarPlay.
-- Biblioteki z 0.15.3 skopiowały się w aucie bez problemu.
-- **W aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.** Gdyby radio zachowywało się dziwnie, dotknij **Stop** i wybierz źródło w radiu.
+## 0.15.2-alpha • A button for copying the DiPO libraries
 
-## 0.15.3-alpha • Ostrożniejsze pobieranie bibliotek DiPO
+The factory CarPlay (`DiPO.exe`) shows “Media from Apple CarPlay” and “Phone from Apple CarPlay” on the tiles. Finding out how to do the same requires the libraries it uses.
 
-- **0.15.2 zawieszała radio** po dotknięciu **Get DiPO libraries** (sprawdzone w aucie, przyczyna nieustalona). Nie używaj tego przycisku w 0.15.2.
-- Teraz aplikacja czyta biblioteki tylko z pamięci działającego `DiPO.exe`, niczego nie doładowuje i nie zagląda do innych programów. Najpierw zapisuje pliki u siebie, potem na pendrive, powoli i z niskim priorytetem. Po 5 minutach sama kończy.
-- **W aucie jeszcze nie sprawdzano. Próbuj tylko na postoju.** Jeśli ekran zgaśnie, wyjmij pendrive.
+- New **Get DiPO libraries** button: insert a USB drive, tap the button and wait for “Saved … of … DiPO libraries”. The iPhone is not needed. It may take a few minutes.
+- The files go to the `SensusCarPlay` folder on the USB drive (`…-pamiec.bin`). The app only reads them and changes nothing in the radio. These are Volvo's files, do not publish them.
+- **Stop** no longer saves the radio's libraries, unless the map did not work on the driver display.
+- Sound works as in 0.15.1. **Not tested in the car yet.**
 
-## 0.15.2-alpha • Przycisk do pobrania bibliotek DiPO
+## 0.15.1-alpha • CarPlay music after the radio
 
-Fabryczny CarPlay (`DiPO.exe`) pokazuje w kafelkach „Multimedia z Apple CarPlay” i „Telefon z Apple CarPlay”. Żeby sprawdzić, jak zrobić to samo, potrzebne są biblioteki, których używa.
+In the car test of 0.15.0, CarPlay music did not come back after the radio had been turned on: the car refused to give the app audio. **The fixes have not been tested in the car yet.**
 
-- Nowy przycisk **Get DiPO libraries**: włóż pendrive, dotknij przycisku i poczekaj na „Saved … of … DiPO libraries”. iPhone nie jest potrzebny. Może to potrwać kilka minut.
-- Pliki trafiają do folderu `SensusCarPlay` na pendrivie (`…-pamiec.bin`). Aplikacja tylko je czyta, niczego w radiu nie zmienia. To pliki Volvo, nie publikuj ich.
-- **Stop** nie zapisuje już bibliotek radia, chyba że mapa nie zadziałała na zegarach.
-- Dźwięk działa tak jak w 0.15.1. **W aucie jeszcze nie sprawdzano.**
+- After a refusal, the app asks the radio for audio the way the factory CarPlay does for short sounds. The radio should go quiet, and may play again after music is stopped in CarPlay.
+- The app reads which source is playing. When you choose another one, it stops the music on the iPhone.
+- **Stop** with a USB drive inserted also saves three of the radio's libraries (`-pamiec.bin` files) for analysis at home. These are Volvo's files, do not publish them.
 
-## 0.15.1-alpha • Muzyka z CarPlay po radiu
+## 0.15.0-alpha • Siri and call audio, music after the radio
 
-W teście 0.15.0 w aucie muzyka z CarPlay nie wracała po włączeniu radia: auto odmawiało aplikacji dźwięku. **Poprawki w aucie jeszcze nie sprawdzano.**
+A trial version. **It has not been tested in the car yet**; the results come from tests on a computer.
 
-- Po odmowie aplikacja prosi radio o dźwięk tak, jak fabryczny CarPlay dla krótkich dźwięków. Radio powinno ucichnąć, a po zatrzymaniu muzyki w CarPlay może znowu zagrać.
-- Aplikacja odczytuje, które źródło gra. Gdy wybierzesz inne, zatrzymuje muzykę w iPhonie.
-- **Stop** z włożonym pendrive'em zapisuje też trzy biblioteki radia (pliki `-pamiec.bin`) do analizy w domu. To pliki Volvo, nie publikuj ich.
+- **Calls and Siri:** the app asks the radio for audio with the same function as the factory CarPlay. The radio should mute whatever is playing and then resume it. Calls always work this way. Siri does so when something other than music from the iPhone is playing. If the radio refuses, the previous method is used.
+- **Music after an interruption:** when another source takes over the audio, the iPhone is told that it is temporary. If the car gives the audio back within 30 seconds, the iPhone should resume the music by itself. After that time the driver starts the music, as with the factory CarPlay.
+- **Reports:** those from the three previous runs are kept, so the next start does not erase the traces of an error.
 
-## 0.15.0-alpha • Dźwięk Siri i rozmów, muzyka po radiu
+## 0.14.2-alpha • No additional program
 
-Wersja próbna. **W aucie jej jeszcze nie sprawdzano**, wyniki pochodzą z testów na komputerze.
+The app no longer starts a separate program to read the names of the Bluetooth functions. They are read at the end of **Wireless test**, if someone runs it. **This version has not been tested in the car yet.**
 
-- **Rozmowy i Siri:** aplikacja prosi radio o dźwięk tą samą funkcją co fabryczny CarPlay. Radio powinno wyciszyć to, co gra, i potem wrócić do grania. Rozmowy idą tak zawsze. Siri idzie tak, gdy gra coś innego niż muzyka z iPhone'a. Jeśli radio odmówi, działa poprzedni sposób.
-- **Muzyka po przerwie:** gdy inne źródło przejmie dźwięk, iPhone dostaje informację, że to na chwilę. Jeśli auto odda dźwięk w ciągu 30 sekund, iPhone powinien sam wznowić muzykę. Po tym czasie muzykę włącza kierowca, jak w fabrycznym CarPlay.
-- **Raporty:** zostają z trzech poprzednich uruchomień, więc kolejny start nie kasuje śladu po błędzie.
+## 0.14.1-alpha • Full screen
 
-## 0.14.2-alpha • Bez dodatkowego programu
+It was reported that the app does not switch to full screen. Earlier logs show that the car sometimes loses that request, and the app repeated it only once. **The fixes have not been tested in the car yet.**
 
-Aplikacja nie uruchamia już osobnego programu do odczytu nazw funkcji Bluetooth. Odczyt odbywa się na końcu **Wireless test**, gdy ktoś go włączy. **Tej wersji w aucie jeszcze nie sprawdzano.**
+- The app asks for full screen up to 8 times, every 2 seconds. After you tap the tile, it starts asking again.
+- If the car does not confirm that it has finished moving the app, the app no longer waits forever.
+- The one-time reading of the Bluetooth function names no longer puts load on the radio while the app is opening.
 
-## 0.14.1-alpha • Pełny ekran
+The wireless CarPlay test works as in 0.14.0, described below.
 
-Zgłoszono, że aplikacja nie przechodzi na pełny ekran. Z wcześniejszych logów wynika, że auto czasem gubi taką prośbę, a aplikacja ponawiała ją tylko raz. **Poprawki w aucie jeszcze nie sprawdzano.**
+## 0.14.0-alpha • The radio looks for the iPhone itself
 
-- Aplikacja prosi o pełny ekran do 8 razy, co 2 sekundy. Po dotknięciu kafelka prosi od nowa.
-- Jeśli auto nie potwierdzi, że skończyło przesuwać aplikację, ta nie czeka już bez końca.
-- Jednorazowy odczyt nazw funkcji Bluetooth nie obciąża już radia przy otwieraniu aplikacji.
+An attempt at CarPlay without a cable. Until now the radio waited for the iPhone to make contact. Now it looks for the iPhone in the car's hotspot itself and sends it a connection request, as LIVI does. **This version has not been tested in the car yet**, and it is not known whether the car's hotspot will let the radio through to the phone. CarPlay over a cable works as in 0.13.0.
 
-Test CarPlay bez kabla działa tak jak w 0.14.0, opis poniżej.
+1. Leave the car on the internet connection from its own SIM card. Personal Hotspot on the iPhone is not needed.
+2. Turn on the car's Wi-Fi hotspot and connect the iPhone to it.
+3. Disconnect the cable, open the app and tap **Wireless test**. Then turn Bluetooth off and on on the iPhone.
+4. Unlock the iPhone and wait 3 minutes. Tap **Stop test**, then **Save to USB**.
 
-## 0.14.0-alpha • Radio samo szuka iPhone'a
+The app shows whether anything in the hotspot answers the radio, whether it found the iPhone and whether the iPhone agreed to connect.
 
-Próba CarPlay bez kabla. Dotąd radio czekało, aż iPhone się odezwie. Teraz samo szuka go w hotspocie auta i wysyła mu prośbę o połączenie, tak jak LIVI. **Tej wersji w aucie jeszcze nie sprawdzano** i nie wiadomo, czy hotspot auta przepuści radio do telefonu. CarPlay po kablu działa tak jak w 0.13.0.
+## 0.13.0-alpha • CarPlay back at the bottom
 
-1. Zostaw w aucie internet z jego własnej karty. Hotspot osobisty w iPhonie nie jest potrzebny.
-2. Włącz hotspot Wi-Fi auta i połącz z nim iPhone'a.
-3. Odłącz kabel, otwórz aplikację i dotknij **Wireless test**. Potem wyłącz i włącz Bluetooth w iPhonie.
-4. Odblokuj iPhone'a i odczekaj 3 minuty. Dotknij **Stop test**, a potem **Save to USB**.
+In 0.12.0 sound after reconnecting and the buttons **worked in the car**, but the app moved to the media section. It now returns to the bottom of the home screen, like the factory CarPlay, and the radio stays in the media section. **This version has not been tested in the car yet.** It is not known whether the car will provide audio and buttons at the bottom the way it does in the media section. If it does not, you can go back to 0.12.1 in Homebrew.
 
-Aplikacja pokazuje, czy coś w hotspocie odpowiada radiu, czy znalazła iPhone'a i czy zgodził się połączyć.
+- When the car refuses audio, the app asks for it again sooner than before.
+- **Preparation for calls:** when connecting, the iPhone asks the car to disconnect Bluetooth. The app does not do that yet. On its first run it saves the names of the radio's Bluetooth functions, without running them, in order to find the right one.
+- **SensusCarPlay Tile** is no longer needed and is removed from the repository. Remove it in Homebrew.
 
-## 0.13.0-alpha • CarPlay z powrotem na dole
+## 0.12.0-alpha • Sound after reconnecting, and buttons
 
-W 0.12.0 dźwięk po ponownym połączeniu i przyciski **zadziałały w aucie**, ale aplikacja przeniosła się do mediów. Teraz wraca na dół ekranu głównego, tak jak fabryczny CarPlay, a w mediach zostaje radio. **Tej wersji w aucie jeszcze nie sprawdzano.** Nie wiadomo, czy auto da na dole dźwięk i przyciski tak samo jak w mediach. Jeśli nie, w Homebrew można wrócić do 0.12.1.
+This concerns CarPlay over a cable. **This version has not been tested in the car yet.**
 
-- Gdy auto odmówi dźwięku, aplikacja prosi o niego ponownie szybciej niż dotąd.
-- **Przygotowanie do rozmów:** iPhone przy połączeniu prosi auto o rozłączenie Bluetooth. Aplikacja jeszcze tego nie robi. Przy pierwszym uruchomieniu zapisuje nazwy funkcji Bluetooth w radiu, bez uruchamiania ich, żeby znaleźć właściwą.
-- **SensusCarPlay Tile** nie jest już potrzebny i znika z repozytorium. Usuń go w Homebrew.
+- **Sound:** once audio had been given up to another source, the car refused it to the app until the app was restarted. The app is now registered in the car as a media app, like the radio, and after a refusal it asks for audio again in several ways.
+- **The play, next and previous track buttons** reach the iPhone when CarPlay owns the audio. It is not yet known whether the car also passes on the steering wheel buttons this way.
 
-## 0.12.0-alpha • Dźwięk po ponownym połączeniu i przyciski
+After the update, the app may appear where the media apps are. The method of receiving the buttons comes from SensusAndroidAutoPlus (aaayd, GPL-3.0). The attempts at CarPlay without a cable are on hold for now.
 
-Dotyczy CarPlay po kablu. **Tej wersji w aucie jeszcze nie sprawdzano.**
+## 0.11.1-alpha • The route from the hotspot to the radio
 
-- **Dźwięk:** po oddaniu dźwięku innemu źródłu auto odmawiało go aplikacji aż do ponownego uruchomienia. Aplikacja jest teraz zgłoszona w aucie jako multimedialna, tak jak radio, a po odmowie prosi o dźwięk ponownie na kilka sposobów.
-- **Przyciski odtwarzania, następny i poprzedni utwór** trafiają do iPhone'a, gdy dźwięk należy do CarPlay. Nie wiadomo jeszcze, czy auto przekazuje w ten sposób także przyciski z kierownicy.
+In the car, the iPhone **reported that it was ready for CarPlay without a cable**, but we gave it the wrong address and it did not reach the radio. A measurement with a computer showed that the car's hotspot lets traffic through to the radio only when the car has internet over Bluetooth. The app now waits for that connection before inviting the iPhone, and when the address changes it invites it again immediately. **This version has not been tested in the car yet.**
 
-Po aktualizacji aplikacja może pojawić się w miejscu aplikacji multimedialnych. Sposób odbierania przycisków pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). Próby CarPlay bez kabla są na razie odłożone.
+1. While parked, turn on **Personal Hotspot** on the iPhone and, in the car, choose internet **over Bluetooth** from that iPhone.
+2. Turn on the car's Wi-Fi hotspot and connect the iPhone to it.
+3. Disconnect the cable, open the app and tap **Wireless test**.
+4. In the iPhone's Settings, disconnect the car in Bluetooth and connect it again. When it asks about CarPlay, agree.
+5. Check that internet over Bluetooth has come back. If not, turn it on in the car once more.
+6. Finally tap **Stop test**, then **Save to USB**.
 
-## 0.11.1-alpha • Droga z hotspotu do radia
+## 0.11.0-alpha • An attempt at CarPlay without a cable
 
-W aucie iPhone **zgłosił gotowość do CarPlay bez kabla**, ale dostał od nas zły adres i nie dotarł do radia. Pomiar komputerem pokazał, że hotspot auta przepuszcza do radia tylko wtedy, gdy auto ma internet przez Bluetooth. Aplikacja czeka teraz na to połączenie i dopiero wtedy zaprasza iPhone'a, a gdy adres się zmieni, zaprasza od razu ponownie. **Tej wersji w aucie jeszcze nie sprawdzano.**
+The Bluetooth test succeeded completely in the car: the iPhone accepted the car and asked for Wi-Fi. The **Wireless test** button now goes all the way: it gives the iPhone the car's hotspot and the address of our receiver. If the iPhone reaches it, CarPlay starts without a cable, with picture, sound and the map on the driver display. **This version has not been tested in the car yet.** It is not known whether the car's hotspot will let the iPhone through to the radio. CarPlay over a cable works as before.
 
-1. Na postoju włącz w iPhonie **Hotspot osobisty**, a w aucie wybierz internet **przez Bluetooth** z tego iPhone'a.
-2. Włącz hotspot Wi-Fi auta i połącz z nim iPhone'a.
-3. Odłącz kabel, otwórz aplikację i dotknij **Wireless test**.
-4. W Ustawieniach iPhone'a rozłącz auto w Bluetooth i połącz je ponownie. Gdy zapyta o CarPlay, zgódź się.
-5. Sprawdź, czy internet przez Bluetooth wrócił. Jeśli nie, włącz go w aucie jeszcze raz.
-6. Na koniec dotknij **Stop test**, a potem **Save to USB**.
+1. While parked, turn on the Wi-Fi hotspot in the car's settings and connect the iPhone to it, manually this one time.
+2. Disconnect the cable, open the app and tap **Wireless test**.
+3. Turn Bluetooth off and on in the iPhone's Settings. If nothing happens for a minute, remove the car from the Bluetooth list and pair it again.
+4. When the iPhone asks about CarPlay, agree.
+5. Finally tap **Stop test**, then **Save to USB**.
 
-## 0.11.0-alpha • Próba CarPlay bez kabla
+If the hotspot is off, the app turns it on and **leaves it on**. The car is then not connected to another Wi-Fi network. Only the iPhone receives the hotspot's name and password; they are not in the report. The method of reading the hotspot comes from SensusAndroidAutoPlus (aaayd, GPL-3.0).
 
-Próba Bluetooth udała się w aucie w całości: iPhone przyjął auto i poprosił o Wi-Fi. Przycisk **Wireless test** idzie teraz do końca: podaje iPhone'owi hotspot auta i adres naszego odbiornika. Jeśli iPhone do niego dotrze, rusza CarPlay bez kabla, z obrazem, dźwiękiem i mapą na zegarach. **Tej wersji w aucie jeszcze nie sprawdzano.** Nie wiadomo, czy hotspot auta przepuści iPhone'a do radia. CarPlay po kablu działa jak dotąd.
+## 0.10.1-alpha • Fix for the Bluetooth test
 
-1. Na postoju włącz w ustawieniach auta hotspot Wi-Fi i połącz z nim iPhone'a, ten jeden raz ręcznie.
-2. Odłącz kabel, otwórz aplikację i dotknij **Wireless test**.
-3. Wyłącz i włącz Bluetooth w Ustawieniach iPhone'a. Jeśli przez minutę nic się nie dzieje, usuń auto z listy Bluetooth i sparuj je od nowa.
-4. Gdy iPhone zapyta o CarPlay, zgódź się.
-5. Na koniec dotknij **Stop test**, a potem **Save to USB**.
+In a car with IHU 3.2, **the iPhone opened our service and accepted us as a car with wireless CarPlay**. The test stopped at sending the certificate of the Apple chip, because the radio did not accept such a large piece of data. The data now goes in smaller parts. The test itself runs as in 0.10.0, and if the iPhone goes silent it ends after 45 seconds. This fix has not been tested in the car yet.
 
-Jeśli hotspot jest wyłączony, aplikacja go włącza i **zostawia włączony**. Auto nie jest wtedy połączone z inną siecią Wi-Fi. Nazwę i hasło hotspotu dostaje tylko iPhone, w raporcie ich nie ma. Sposób odczytania hotspotu pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0).
+## 0.10.0-alpha • Bluetooth test
 
-## 0.10.1-alpha • Poprawka próby Bluetooth
+The new **Bluetooth test** button checks whether the iPhone would agree to CarPlay without a cable. **This is only a test: there is no wireless CarPlay yet.** CarPlay over a cable works as in 0.9.0.
 
-W aucie z IHU 3.2 **iPhone otworzył naszą usługę i przyjął nas jako auto z bezprzewodowym CarPlay**. Próba stanęła na wysłaniu certyfikatu układu Apple, bo radio nie przyjęło tak dużego kawałka danych. Teraz dane idą w mniejszych częściach. Sama próba przebiega tak jak w 0.10.0, a gdy iPhone zamilknie, kończy się po 45 sekundach. Tej poprawki w aucie jeszcze nie sprawdzano.
+1. While parked, disconnect the iPhone from the cable, open the app and tap **Bluetooth test**.
+2. When the app asks for it, remove the car from the Bluetooth list on the iPhone and pair it again. You have 5 minutes, and you can leave the app during that time.
+3. After the result, tap **Save to USB**. `bluetooth.txt` is also saved to the USB drive, without names or addresses.
 
-## 0.10.0-alpha • Próba Bluetooth
+For the duration of the test, the app adds two services to the car's Bluetooth and removes them at the end. It does not change the car's services, settings or files. The method comes from SensusAndroidAutoPlus (aaayd, GPL-3.0). The iPhone may show a CarPlay error during the test, because nothing answers its request for Wi-Fi. If Bluetooth behaves strangely after the test, restart the radio.
 
-Nowy przycisk **Bluetooth test** sprawdza, czy iPhone zgodziłby się na CarPlay bez kabla. **To tylko próba: bezprzewodowego CarPlay jeszcze nie ma.** CarPlay po kablu działa jak w 0.9.0.
+## 0.9.0-alpha • One kind of content on the driver display
 
-1. Na postoju odłącz iPhone'a od kabla, otwórz aplikację i dotknij **Bluetooth test**.
-2. Gdy aplikacja o to poprosi, w iPhonie usuń auto z listy Bluetooth i sparuj je od nowa. Masz na to 5 minut, aplikację można w tym czasie opuścić.
-3. Po wyniku dotknij **Save to USB**. Na pendrive trafi też `bluetooth.txt`, bez nazw i adresów.
+- The driver display always shows what 0.8.0 called **iPhone's choice**. In Apple Maps and Google Maps this shows the map together with route information (tested in the car).
+- All buttons are gone from the tile: the choice of content as well as **+** and **−**. Only the CarPlay preview remains, and tapping it opens full screen.
+- The app is in English.
+- It was also confirmed in the car that suppressing the error message, added in 0.8.1, works.
 
-Na czas próby aplikacja dodaje do Bluetootha auta dwie usługi, a na koniec je usuwa. Usług auta, jego ustawień ani plików nie zmienia. Sposób pochodzi z SensusAndroidAutoPlus (aaayd, GPL-3.0). iPhone może przy tym pokazać błąd CarPlay, bo na jego prośbę o Wi-Fi nikt nie odpowiada. Jeśli Bluetooth po próbie zachowuje się dziwnie, uruchom radio ponownie.
+## 0.8.1-alpha • No CarPlay error message
 
-## 0.9.0-alpha • Jedna treść na zegarach
+- While the iPhone is connected to this app, the factory CarPlay skips its own errors, so it should not show the “Apple CarPlay connection error” message. After the app is stopped or the iPhone is disconnected, it reports them again.
+- This works only with the version of the factory program that was checked. The change is in memory, disappears when the radio is restarted, and does not touch Volvo's files.
 
-- Na zegarach jest zawsze to, co w 0.8.0 nazywało się **Wybór iPhone'a**. W Mapach Apple i Mapach Google pokazuje to mapę razem z informacjami o trasie (sprawdzone w aucie).
-- Z kafelka zniknęły wszystkie przyciski: wybór treści oraz **+** i **−**. Zostaje sam podgląd CarPlay, a dotknięcie otwiera pełny ekran.
-- Aplikacja jest po angielsku.
-- W aucie potwierdzono też, że wyciszenie komunikatu o błędzie z 0.8.1 działa.
+## 0.8.0-alpha • Route information on the driver display
 
-## 0.8.1-alpha • Bez komunikatu o błędzie CarPlay
+- On the home screen tile, next to the CarPlay preview, you choose what the driver display shows: **Map**, **Map and time** (with the arrival time), **iPhone's choice** or **Turn only**. The change works during a connection and is remembered.
+- The **+** and **−** buttons on the other side of the preview zoom the map on the driver display in and out.
+- Everything is drawn by the iPhone and applies to Apple Maps. What it shows with other navigation apps has to be checked in the car.
 
-- Gdy iPhone jest połączony z tą aplikacją, fabryczny CarPlay pomija swoje błędy, więc nie powinien pokazywać komunikatu „Błąd połączenia Apple CarPlay". Po zatrzymaniu albo odłączeniu iPhone'a zgłasza je znowu.
-- Działa tylko z tą wersją fabrycznego programu, którą sprawdzono. Zmiana jest w pamięci, znika po restarcie radia, a plików Volvo nie dotyka.
+## 0.7.1-alpha • Microphone in ChatGPT and calls
 
-## 0.8.0-alpha • Informacje o trasie na zegarach
+- **ChatGPT:** with its audio format (44.1 kHz), the microphone packets were too large for one network frame. They are now smaller.
+- **Phone calls:** when the microphone is silent for a second and a half, the app asks the radio for it in a different way.
+- **Home screen:** the tile shows the live CarPlay preview again, and tapping it opens full screen. The attempt to collapse the tile automatically did not work and was removed.
 
-- W kafelku na ekranie głównym, obok podglądu CarPlay, wybierasz treść zegarów: **Mapa**, **Mapa i czas** (z czasem dojazdu), **Wybór iPhone'a** albo **Tylko skręt**. Zmiana działa w trakcie połączenia i jest pamiętana.
-- Przyciski **+** i **−** po drugiej stronie podglądu powiększają i pomniejszają mapę na zegarach.
-- Wszystko rysuje iPhone i dotyczy to Map Apple. Co pokaże przy innych nawigacjach, trzeba sprawdzić w aucie.
+## 0.7.0-alpha • Map without flicker
 
-## 0.7.1-alpha • Mikrofon w ChatGPT i rozmowach
+- **Driver display:** the map has its own memory, and the display reads that instead of the factory map. The navigation keeps drawing into its own memory, which is then not visible. This method comes from [SensusAndroidAutoPlus](https://github.com/aaayd/SensusAndroidAutoPlus) (aaayd, GPL-3.0), where it worked in a car with IHU 3.2. **According to its author, the radio once restarted a few seconds after such a map was turned on, for an unknown reason.** For that reason, test it only while parked.
+- After a stop, a crash or the iPhone being disconnected, the factory map returns. If this method fails, the app draws as before, with flicker.
+- **Calls:** removed a constant audio delay of about half a second that could appear on a different output.
+- Copies of the libraries and the navigation are now saved to the USB drive only if this method fails.
 
-- **ChatGPT:** paczki z mikrofonu były przy jego formacie (44,1 kHz) za duże na jedną ramkę sieci. Są teraz mniejsze.
-- **Rozmowy telefoniczne:** gdy mikrofon milczy przez półtorej sekundy, aplikacja prosi radio o niego innym sposobem.
-- **Ekran główny:** w kafelku znów jest podgląd CarPlay na żywo, a dotknięcie otwiera pełny ekran. Próba samoczynnego zwinięcia kafelka nie działała i została usunięta.
+## 0.6.0-alpha • Calls and the small tile
 
-## 0.7.0-alpha • Mapa bez mrugania
+- **Microphone:** it always works the way it did when Siri could be heard, and is amplified up to 10 times. When the phone is speaking, it is turned down so that the other person does not hear themselves.
+- **Phone calls:** when the radio is handling the call itself over Bluetooth, our audio is muted. The app then tries other outputs, the next one in each call. Disconnecting the phone from the car in Bluetooth may be more reliable.
+- **Home screen:** after you leave with the Home button, the app taps the bar above the tile for you to collapse it. If the radio does not accept this, a low bar remains instead of the large picture. Tapping it opens full screen.
+- **Report:** copies of the libraries and the navigation are read from the correct addresses. These are Volvo's files and may contain your location: do not share them.
 
-- **Zegary:** mapa ma własną pamięć, a ekran czyta ją zamiast fabrycznej mapy. Nawigacja rysuje dalej w swoją, której wtedy nie widać. To sposób z [SensusAndroidAutoPlus](https://github.com/aaayd/SensusAndroidAutoPlus) (aaayd, GPL-3.0), gdzie działał w aucie z IHU 3.2. **Według jego autora radio raz uruchomiło się ponownie kilka sekund po włączeniu takiej mapy, z nieznanego powodu.** Dlatego sprawdzaj na postoju.
-- Po zatrzymaniu, awarii albo rozłączeniu iPhone'a wraca mapa fabryczna. Jeśli ten sposób się nie uda, aplikacja rysuje tak jak wcześniej, z mruganiem.
-- **Rozmowy:** usunięte stałe opóźnienie dźwięku o około pół sekundy, które mogło się pojawić na innym wyjściu.
-- Kopie bibliotek i nawigacji trafiają na pendrive już tylko wtedy, gdy ten sposób się nie uda.
+## 0.5.0-alpha • Replies and full screen
 
-## 0.6.0-alpha • Rozmowy i mały kafelek
+- **Replies from Siri and callers:** they reach the app but cannot be heard in the car, probably because the radio mutes music while we hold the microphone. The first four conversations after tapping **Connect** try four different methods, and from the fifth on the first one is used again: the microphone is released when the phone is speaking.
+- **Full screen immediately** after opening. After you leave with the home screen button, a tile with the picture remains, and tapping it opens full screen.
+- **Driver display:** the app no longer clears the map by mistake, and delivers its picture just before the display refreshes. The flicker should be less frequent, but it will not disappear.
+- The report on the USB drive now also contains copies of the libraries and the navigation from the radio's memory (`*-pamiec.bin` and `*-dane.bin` files, up to 150 MB in total). These are Volvo's files and may contain your location: do not share them.
 
-- **Mikrofon:** działa zawsze tak, jak wtedy, gdy było słychać Siri, i jest wzmacniany do 10 razy. Gdy mówi telefon, jest przyciszany, żeby rozmówca nie słyszał siebie.
-- **Rozmowy telefoniczne:** gdy radio samo prowadzi rozmowę przez Bluetooth, nasz dźwięk jest wyciszany. Aplikacja próbuje wtedy innych wyjść, w każdej rozmowie następnego. Pewniejsze może być rozłączenie telefonu z autem w Bluetooth.
-- **Ekran główny:** po wyjściu przyciskiem Home aplikacja dotyka za Ciebie paska nad kafelkiem, żeby go zwinąć. Jeśli radio tego nie przyjmie, zostaje niski pasek zamiast dużego obrazu. Dotknięcie otwiera pełny ekran.
-- **Raport:** kopie bibliotek i nawigacji są czytane spod właściwych adresów. To pliki Volvo i mogą zawierać Twoje położenie: nie udostępniaj ich.
+## 0.4.1-alpha • Clearing data
 
-## 0.5.0-alpha • Odpowiedzi i pełny ekran
+**Clear data** removes everything the app has saved from the radio: reports, pairing keys for phones, and `mapa.h264` from version 0.2.x. You have to tap it twice, and the receiver must be stopped. The iPhone pairs again at the next connection. The app does not delete files on the USB drive.
 
-- **Odpowiedzi Siri i rozmówców:** dochodzą do aplikacji, ale w aucie ich nie słychać, prawdopodobnie dlatego, że radio wycisza muzykę, gdy trzymamy mikrofon. Pierwsze cztery rozmowy po dotknięciu **Połącz** próbują czterech różnych sposobów, a od piątej działa znów pierwszy: mikrofon jest oddawany, gdy mówi telefon.
-- **Od razu pełny ekran** po otwarciu. Po wyjściu przyciskiem ekranu głównego zostaje kafelek z obrazem, a dotknięcie otwiera pełny ekran.
-- **Zegary:** aplikacja nie czyści już mapy przez pomyłkę i oddaje swój obraz tuż przed odświeżeniem ekranu. Mruganie powinno być rzadsze, ale nie zniknie.
-- Raport na pendrive zawiera teraz też kopie bibliotek i nawigacji z pamięci radia (pliki `*-pamiec.bin` i `*-dane.bin`, razem do 150 MB). To pliki Volvo i mogą zawierać Twoje położenie: nie udostępniaj ich.
+## 0.4.0-alpha • Sound
 
-## 0.4.1-alpha • Czyszczenie danych
+- **Sound from the car's speakers:** music, navigation and calls. When you choose the radio, the iPhone is told to pause. Navigation prompts then try to play on a second output.
+- **The car's microphone** for calls and Siri.
+- **Small view:** instead of text it shows CarPlay live, with touch and a **Full screen** button.
+- **Driver display:** the factory navigation (`Navi.exe`) draws in the same place as we do, hence the flicker. Our map is now drawn at every display refresh, which should reduce it but will not remove it.
+- After you tap **Stop**, the app copies to your USB drive, next to the report, `GraphicsLib.dll`, `Navi.exe` and the libraries it draws with, plus a dump of its memory (`Navi-pamiec.bin`), to work out how to stop that second map. These are Volvo's files, and the dump may contain your location or destinations: do not share them.
 
-**Wyczyść dane** usuwa z radia wszystko, co zapisała aplikacja: raporty, klucze parowania z telefonami i `mapa.h264` z wersji 0.2.x. Trzeba dotknąć dwa razy, a odbiornik musi być zatrzymany. Przy następnym połączeniu iPhone sparuje się od nowa. Plików na pendrive aplikacja nie usuwa.
+Sound works until the radio closes the app. The audio and microphone code is based on SensusAndroidAutoPlus (aaayd, GPL-3.0).
 
-## 0.4.0-alpha • Dźwięk
+## 0.3.0-alpha • Picture
 
-- **Dźwięk z głośników auta:** muzyka, nawigacja i rozmowy. Gdy wybierzesz radio, iPhone dostaje polecenie pauzy. Komunikaty nawigacji próbują wtedy grać na drugim wyjściu.
-- **Mikrofon auta** dla rozmów i Siri.
-- **Mały widok:** zamiast napisu pokazuje CarPlay na żywo, z dotykiem i przyciskiem **Pełny ekran**.
-- **Zegary:** fabryczna nawigacja (`Navi.exe`) rysuje w tym samym miejscu co my, stąd mruganie. Nasza mapa jest teraz rysowana z każdym odświeżeniem ekranu, co powinno je zmniejszyć, ale go nie usunie.
-- Po dotknięciu **Zatrzymaj** aplikacja kopiuje na Twój pendrive, obok raportu, `GraphicsLib.dll`, `Navi.exe` i biblioteki, którymi on rysuje, oraz zrzut jego pamięci (`Navi-pamiec.bin`), do ustalenia, jak zatrzymać tę drugą mapę. To pliki Volvo, a zrzut może zawierać Twoje położenie lub cele podróży: nie udostępniaj ich.
+The connection and both pictures were tested in the car in version 0.2.3. This version displays them:
 
-Dźwięk działa, dopóki radio nie zamknie aplikacji. Kod dźwięku i mikrofonu powstał na podstawie SensusAndroidAutoPlus (aaayd, GPL-3.0).
+- **Centre:** CarPlay at 748 × 856 with single-finger touch.
+- **Driver display:** a 640 × 480 map, independent of what is on the centre screen. The app can be hidden and the map stays. It disappears 3 s after the iPhone stops responding. The 12.3" digital display is required.
+- **Sound:** the receiver tells the iPhone that it does not play audio. Music and navigation voice should stay on the phone or go over Bluetooth.
 
-## 0.3.0-alpha • Obraz
+While parked, disconnect the iPhone, tap **Connect** and connect it with a cable when the app asks for it. The receiver runs without a time limit. To turn it off, disconnect the iPhone and tap **Stop**. Until then the factory CarPlay does not work. The `odbiornik.txt` report no longer contains a sample of the map.
 
-Połączenie i oba obrazy sprawdzono w aucie w wersji 0.2.3. Ta wersja je pokazuje:
+## 0.2.3-alpha • Signature from the Apple chip
 
-- **Środek:** CarPlay 748 × 856 z dotykiem jednym palcem.
-- **Zegary:** mapa 640 × 480, niezależna od tego, co jest na środku. Aplikację można schować, mapa zostaje. Znika 3 s po tym, jak iPhone przestanie się odzywać. Potrzebny jest cyfrowy wyświetlacz 12,3".
-- **Dźwięk:** odbiornik zgłasza iPhone'owi, że nie odtwarza dźwięku. Muzyka i głos nawigacji powinny zostać w telefonie albo iść przez Bluetooth.
+In 0.2.2 the iPhone entered our receiver and paired with it, but the Apple chip did not sign the connection because the app asked it for the result too early. It now waits 300 ms, like the factory program.
 
-Na postoju odłącz iPhone'a, dotknij **Połącz** i podłącz go kablem, gdy aplikacja o to poprosi. Odbiornik działa bez limitu czasu. Aby go wyłączyć, odłącz iPhone'a i dotknij **Zatrzymaj**. Do tego czasu fabryczny CarPlay nie działa. Raport `odbiornik.txt` nie zawiera już próbki mapy.
+A new icon, in a size that matches the Homebrew icon.
 
-## 0.2.3-alpha • Podpis układu Apple
+## 0.2.2-alpha • Why the iPhone does not come in
 
-W 0.2.2 iPhone wszedł do naszego odbiornika i się z nim sparował, a układ Apple nie podpisał połączenia, bo aplikacja pytała go o wynik za wcześnie. Teraz czeka 300 ms, jak program fabryczny.
+In 0.2.1 the iPhone accepted the call but did not connect. The report now records the radio's firewall rules, the packets it rejected, the connections on the ports of both receivers and how both are announced. Read only, without addresses. If the iPhone does not come in within 40 s, the app calls it to the factory receiver, whose port is closed, and after 65 s it poses as that receiver: it uses its number until the end of the attempt, in memory only.
 
-Nowa ikona, w rozmiarze zgodnym z ikoną Homebrew.
+## 0.2.1-alpha • Fixed firewall
 
-## 0.2.2-alpha • Dlaczego iPhone nie wchodzi
+In 0.2.0 the radio rejected the rules that were meant to let the iPhone in but accepted the block, so the app cut itself off. Each port now has its own rule, and the block is turned on only when letting the iPhone in works. The report gives the time of each step.
 
-W 0.2.1 iPhone przyjął wezwanie, ale się nie połączył. Raport zapisuje teraz reguły zapory radia, odrzucone przez nią pakiety, połączenia na portach obu odbiorników i to, jak oba są ogłoszone. Tylko odczyt, bez adresów. Jeśli iPhone nie wejdzie w 40 s, aplikacja woła go do fabrycznego odbiornika, którego port jest zamknięty, a po 65 s podaje się za niego: używa jego numeru do końca próby, tylko w pamięci.
+## 0.2.0-alpha • Connection
 
-## 0.2.1-alpha • Poprawiona zapora
+While parked, disconnect the iPhone, tap **Connect** and connect it with a cable when the app asks for it. Unlock the phone and agree to CarPlay. The attempt lasted at most 3 minutes.
 
-W 0.2.0 radio odrzuciło reguły, które miały wpuścić iPhone'a, a przyjęło blokadę, więc aplikacja odcięła samą siebie. Teraz każdy port ma własną regułę, a blokada włącza się tylko wtedy, gdy wpuszczanie działa. Raport podaje czas każdego kroku.
+The app announces its own receiver, calls the iPhone, pairs with it, signs the connection with the radio's Apple chip and asks for two pictures: 748 × 856 for the centre and 640 × 480 with the map. The 0.2.x versions only counted the frames.
 
-## 0.2.0-alpha • Połączenie
+- During the attempt, the radio's firewall does not let the iPhone into the factory receiver (port 7000). The rules disappear when the attempt ends.
+- The app does not change the radio's files or settings. In its own folder it keeps the receiver's key and the keys of paired phones.
+- The `odbiornik.txt` report goes to the `SensusCarPlay` folder on the USB drive, without names, addresses or keys. The 0.2.x versions also saved `mapa.h264`, which may show where you are.
 
-Na postoju odłącz iPhone'a, dotknij **Połącz** i podłącz go kablem, gdy aplikacja o to poprosi. Odblokuj telefon i zgódź się na CarPlay. Próba trwała najwyżej 3 minuty.
+After the attempt, disconnect the iPhone and connect it again, and the factory CarPlay should return. If it does not, restart the radio.
 
-Aplikacja ogłasza własny odbiornik, wzywa iPhone'a, paruje się z nim, podpisuje połączenie układem Apple z radia i prosi o dwa obrazy: 748 × 856 na środek i 640 × 480 z mapą. Wersje 0.2.x tylko liczyły obrazy.
+License: GPL-3.0-or-later. Components: `NOTICE.txt`.
 
-- Na czas próby zapora radia nie wpuszcza iPhone'a do fabrycznego odbiornika (port 7000). Reguły znikają z końcem próby.
-- Aplikacja nie zmienia plików ani ustawień radia. We własnym folderze trzyma klucz odbiornika i klucze sparowanych telefonów.
-- Na pendrive, do folderu `SensusCarPlay`, trafia raport `odbiornik.txt`, bez nazw, adresów i kluczy. Wersje 0.2.x zapisywały też `mapa.h264`, która może pokazywać, gdzie jesteś.
-
-Po próbie odłącz iPhone'a i podłącz go ponownie, a fabryczny CarPlay powinien wrócić. Jeśli nie wróci, uruchom radio ponownie.
-
-Licencja: GPL-3.0-or-later. Składniki: `NOTICE.txt`.
-
-Kod źródłowy: https://github.com/klusekP/SensusCarPlay-Source (kopia tej wersji jest w folderze `source`).
+Source code: https://github.com/klusekP/SensusCarPlay-Source (a copy of this version is in the `source` folder).
