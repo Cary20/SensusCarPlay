@@ -10,6 +10,14 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.15.1-alpha • Muzyka z CarPlay po radiu
+
+W teście 0.15.0 w aucie muzyka z CarPlay nie wracała po włączeniu radia: auto odmawiało aplikacji dźwięku. **Poprawki w aucie jeszcze nie sprawdzano.**
+
+- Po odmowie aplikacja prosi radio o dźwięk tak, jak fabryczny CarPlay dla krótkich dźwięków. Radio powinno ucichnąć, a po zatrzymaniu muzyki w CarPlay może znowu zagrać.
+- Aplikacja odczytuje, które źródło gra. Gdy wybierzesz inne, zatrzymuje muzykę w iPhonie.
+- **Stop** z włożonym pendrive'em zapisuje też trzy biblioteki radia (pliki `-pamiec.bin`) do analizy w domu. To pliki Volvo, nie publikuj ich.
+
 ## 0.15.0-alpha • Dźwięk Siri i rozmów, muzyka po radiu
 
 Wersja próbna. **W aucie jej jeszcze nie sprawdzano**, wyniki pochodzą z testów na komputerze.
