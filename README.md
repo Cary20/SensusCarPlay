@@ -10,6 +10,12 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 1.0.3-beta • Nowa ikona, dźwięk zostaje po wyborze CarPlay na zegarach
+
+- Nowa, ciemna i spokojniejsza ikona. Kolorowy jest tylko plus.
+- Po wyborze CarPlay na zegarach aplikacja nie zamyka już swojego okna, bo ginął przez to dźwięk.
+- Próba naprawy dolnego kafelka, który po takim wyborze zmienia się w pusty „iPhone” (jeszcze niesprawdzona w aucie). Jeśli nadal się zmienia, otwórz aplikację z listy aplikacji.
+
 ## 1.0.2-beta • Apple CarPlay znów na liście źródeł
 
 - „Apple CarPlay” potrafiło całkiem zniknąć z listy mediów na zegarach. Radio układa tę listę raz i ją zapamiętuje, więc gdy zrobiło to chwilę za wcześnie, CarPlay już się nie pojawiał. Aplikacja każe teraz ułożyć listę od nowa po podłączeniu i po odłączeniu iPhone'a.
