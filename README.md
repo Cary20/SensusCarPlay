@@ -10,6 +10,10 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 1.0.4-beta • Rozmowa zaczęta zaraz po podłączeniu
+
+- Rozmowa czeka, aż Bluetooth auta puści telefon (zwykle ok. 1 s, najwyżej 2,5 s od podłączenia). Dotyczy tylko rozmów zaczętych od razu po podłączeniu iPhone'a. Tej zmiany w aucie jeszcze nie sprawdzano.
+
 ## 1.0.3-beta • Nowa ikona, dźwięk zostaje po wyborze CarPlay na zegarach
 
 - Nowa, ciemna i spokojniejsza ikona. Kolorowy jest tylko plus.
