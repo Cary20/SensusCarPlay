@@ -10,6 +10,13 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.19.0-alpha • Lista źródeł przy zegarach, kolejne podejście
+
+- 0.18.0 w aucie: kafelek mediów pokazuje „Multimedia z Apple CarPlay”, ale na liście źródeł przy zegarach CarPlay nadal nie ma.
+- Aplikacja wysyła trzy kolejne zdarzenia fabrycznego CarPlay, w tym to o mediach dla zegarów.
+- Przycisk **Get screen programs** kopiuje na pendrive dwa programy radia, które rysują kafelki i listę źródeł, do analizy w domu. Tylko je czyta. To pliki Volvo: nie publikuj ich.
+- **W aucie jeszcze nie sprawdzano, próbuj na postoju.** Jeśli ekran zgaśnie podczas kopiowania, wyjmij pendrive.
+
 ## 0.18.0-alpha • Kafelki i lista źródeł, drugie podejście
 
 - W 0.17.0 przyciski zadziałały w aucie, ale napisy na kafelkach i lista źródeł się nie zmieniły.
