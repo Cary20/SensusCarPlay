@@ -10,6 +10,11 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.20.1-alpha • Przyciski na kierownicy
+
+- Część naciśnięć „następny”, „poprzedni” i „odtwarzaj/pauza” ginęła. Aplikacja odczytuje je teraz częściej i nie myli początku nowego naciśnięcia z końcem poprzedniego.
+- **W aucie jeszcze nie sprawdzano.**
+
 ## 0.20.0-alpha • Apple CarPlay na liście źródeł (próba)
 
 - Radio dodaje „Apple CarPlay” do listy źródeł tylko wtedy, gdy jego własny program CarPlay odpowie, że ma telefon. Aplikacja ustawia teraz tę odpowiedź na czas połączenia z iPhone'em i cofa ją na końcu.

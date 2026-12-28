@@ -5,17 +5,27 @@
     {
       "id": "0x000000E9",
       "name": "SensusCarPlay",
-      "version": "0.20.0-alpha",
-      "versionCode": 34,
+      "version": "0.20.1-alpha",
+      "versionCode": 35,
       "summary": "Test of an own CarPlay receiver with a second screen. Based on LIVI.",
       "author": "SensusPlay",
-      "url": "packages/0x000000E9-0.20.0-alpha.zip",
-      "size": 285061,
-      "sha256": "ae57de2053a08188f85a8230bcdcdd6302008f18ef90f24296e3b871dccec3fa",
+      "url": "packages/0x000000E9-0.20.1-alpha.zip",
+      "size": 285055,
+      "sha256": "6f85c767320b95286d8ce6114e7dda5c857dd9f71033f6fc63ac9fa7a7d3b3ef",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.20.0-alpha",
+          "versionCode": 34,
+          "url": "packages/0x000000E9-0.20.0-alpha.zip",
+          "size": 285061,
+          "sha256": "ae57de2053a08188f85a8230bcdcdd6302008f18ef90f24296e3b871dccec3fa",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.19.0-alpha",
           "versionCode": 33,
@@ -122,16 +132,6 @@
           "url": "packages/0x000000E9-0.14.0-alpha.zip",
           "size": 270337,
           "sha256": "2aa5282b3624146cbd83c28d2eea9ae46bd4c5e05748b0bd40126abd8d5d89ed",
-          "ihu": [
-            "3.2"
-          ]
-        },
-        {
-          "version": "0.13.0-alpha",
-          "versionCode": 22,
-          "url": "packages/0x000000E9-0.13.0-alpha.zip",
-          "size": 265573,
-          "sha256": "39c80fb124f291104700ac2cf3ee4c918889838f06fed12b0dc3bab1aa919695",
           "ihu": [
             "3.2"
           ]
