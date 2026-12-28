@@ -1,6 +1,6 @@
 # SensusCarPlay
 
-Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **W aucie działają: obraz na środku i dotyk, mapa z informacjami o trasie na zegarach bez mrugania, muzyka i Siri. Rozmowy telefoniczne jeszcze nie działają dobrze: rozmówca może Cię nie słyszeć.** W Homebrew dodaj `klusekP/SensusCarPlay`.
+Własny odbiornik CarPlay dla Volvo Sensus IHU 3.2: CarPlay na środkowym ekranie i osobna mapa na zegarach. Pakiet 0x000000E9. Projekt nieoficjalny, niezwiązany z Volvo ani Apple, używasz na własne ryzyko. **W aucie działają: obraz na środku i dotyk, mapa z informacjami o trasie na zegarach bez mrugania, muzyka, Siri i rozmowy telefoniczne.** W Homebrew dodaj `klusekP/SensusCarPlay`.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
@@ -9,6 +9,15 @@ Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże na ekranie auta film z iPhone'a, na przykład z YouTube, po kablu. **Ta wersja jeszcze nie odtwarza filmów.** Sprawdza, czy iPhone pokaże auto na liście AirPlay i jaki adres filmu przyśle. W aucie jeszcze jej nie sprawdzano, a testy rób tylko na postoju. Instrukcja i źródła: https://github.com/klusekP/SensusTube
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
+
+## 1.0.0-beta • Nowy ekran i start z autem
+
+- Po otwarciu aplikacji na środku jest jeden przycisk **Connect**. Odłącz iPhone'a, dotknij go, a potem podłącz telefon kablem.
+- Zębatka w prawym górnym rogu, widoczna bez podłączonego telefonu, otwiera ustawienia z dwiema zakładkami: **Settings** i **Test**. W **Test** jest cały dotychczasowy ekran z raportem i przyciskami.
+- **Start with the car** (domyślnie wyłączone): aplikacja przygotowuje się sama około minuty po uruchomieniu auta, a po podłączeniu iPhone'a CarPlay otwiera się na pełnym ekranie.
+- Jeśli iPhone był podłączony wcześniej i włączył się fabryczny CarPlay, odłącz telefon i podłącz go jeszcze raz.
+- Aby to wyłączyć, przesuń ten sam przełącznik. Przełącznik zmienia tylko plik tej aplikacji, żaden plik auta. Po dwóch nieudanych startach z rzędu następny jest pomijany.
+- **Startu z autem w aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.**
 
 ## 0.21.1-alpha • Kafelek „iPhone” otwiera naszą aplikację
 
