@@ -10,6 +10,13 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.20.2-alpha • Wybór CarPlay na zegarach
+
+- W aucie działa: „Apple CarPlay” jest na liście źródeł i znika po odłączeniu telefonu.
+- Po wyborze CarPlay na zegarach radio wkładało na czwarty kafelek swój własny CarPlay i zamykało okno aplikacji, a z nim dźwięk. Aplikacja prosi teraz radio o ponowne otwarcie okna. Połączenie z iPhone'em i mapa na zegarach nie są przerywane.
+- Napis na kafelku mediów jest po takim wyborze wysyłany jeszcze raz.
+- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+
 ## 0.20.1-alpha • Przyciski na kierownicy
 
 - Część naciśnięć „następny”, „poprzedni” i „odtwarzaj/pauza” ginęła. Aplikacja odczytuje je teraz częściej i nie myli początku nowego naciśnięcia z końcem poprzedniego.
