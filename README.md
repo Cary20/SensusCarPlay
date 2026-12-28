@@ -10,14 +10,22 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
-## 1.0.0-beta • Nowy ekran i start z autem
+## 1.0.1-beta • Aplikacja znów się otwiera, kafelek po wyborze CarPlay na zegarach
+
+- **Ważne: w 1.0.0 włączone „Start with the car” blokowało otwieranie aplikacji po ponownym uruchomieniu auta** (radio kręciło kółkiem bez końca). Start z autem jest usunięty, a przełącznik nieaktywny. Odłącz iPhone'a, zainstaluj tę wersję i uruchom radio ponownie.
+- W małym widoku jest na środku przycisk **Full screen**, a nad nim stan połączenia. Obraz z iPhone'a jest teraz tylko na pełnym ekranie.
+- Po każdym podłączeniu iPhone'a aplikacja prosi o pełny ekran, także gdy radio cofnęło ją do kafelka.
+- Po wyborze CarPlay na zegarach radio chowało okno aplikacji i zostawiało na czwartym kafelku fabryczny CarPlay („iPhone”), który był pusty. Aplikacja wraca teraz sama na ekran, a kafelek dostaje z powrotem jej numer.
+- Radio nadaje aplikacjom numery samo. Aby aplikacja poznała swój, **otwórz ją raz z listy aplikacji** przy podłączonym telefonie i zostaw na ekranie przez kilka sekund.
+- Gdy okno trzeba otworzyć na nowo, dźwięk znika na kilka sekund.
+- Zmiana jest w pamięci radia. Radio samo zapisuje układ kafelków przy wyłączaniu, tak jak po dotknięciu ikony aplikacji.
+- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+
+## 1.0.0-beta • Nowy ekran
 
 - Po otwarciu aplikacji na środku jest jeden przycisk **Connect**. Odłącz iPhone'a, dotknij go, a potem podłącz telefon kablem.
 - Zębatka w prawym górnym rogu, widoczna bez podłączonego telefonu, otwiera ustawienia z dwiema zakładkami: **Settings** i **Test**. W **Test** jest cały dotychczasowy ekran z raportem i przyciskami.
-- **Start with the car** (domyślnie wyłączone): aplikacja przygotowuje się sama około minuty po uruchomieniu auta, a po podłączeniu iPhone'a CarPlay otwiera się na pełnym ekranie.
-- Jeśli iPhone był podłączony wcześniej i włączył się fabryczny CarPlay, odłącz telefon i podłącz go jeszcze raz.
-- Aby to wyłączyć, przesuń ten sam przełącznik. Przełącznik zmienia tylko plik tej aplikacji, żaden plik auta. Po dwóch nieudanych startach z rzędu następny jest pomijany.
-- **Startu z autem w aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.**
+- **Nie włączaj „Start with the car” w tej wersji.** Po ponownym uruchomieniu auta aplikacja się nie otwierała.
 
 ## 0.21.1-alpha • Kafelek „iPhone” otwiera naszą aplikację
 
