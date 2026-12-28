@@ -10,6 +10,16 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.14.1-alpha • Pełny ekran
+
+Zgłoszono, że aplikacja nie przechodzi na pełny ekran. Z wcześniejszych logów wynika, że auto czasem gubi taką prośbę, a aplikacja ponawiała ją tylko raz. **Poprawki w aucie jeszcze nie sprawdzano.**
+
+- Aplikacja prosi o pełny ekran do 8 razy, co 2 sekundy. Po dotknięciu kafelka prosi od nowa.
+- Jeśli auto nie potwierdzi, że skończyło przesuwać aplikację, ta nie czeka już bez końca.
+- Jednorazowy odczyt nazw funkcji Bluetooth nie obciąża już radia przy otwieraniu aplikacji.
+
+Test CarPlay bez kabla działa tak jak w 0.14.0, opis poniżej.
+
 ## 0.14.0-alpha • Radio samo szuka iPhone'a
 
 Próba CarPlay bez kabla. Dotąd radio czekało, aż iPhone się odezwie. Teraz samo szuka go w hotspocie auta i wysyła mu prośbę o połączenie, tak jak LIVI. **Tej wersji w aucie jeszcze nie sprawdzano** i nie wiadomo, czy hotspot auta przepuści radio do telefonu. CarPlay po kablu działa tak jak w 0.13.0.
