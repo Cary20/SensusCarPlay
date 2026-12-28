@@ -10,6 +10,10 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.14.2-alpha • Bez dodatkowego programu
+
+Aplikacja nie uruchamia już osobnego programu do odczytu nazw funkcji Bluetooth. Odczyt odbywa się na końcu **Wireless test**, gdy ktoś go włączy. **Tej wersji w aucie jeszcze nie sprawdzano.**
+
 ## 0.14.1-alpha • Pełny ekran
 
 Zgłoszono, że aplikacja nie przechodzi na pełny ekran. Z wcześniejszych logów wynika, że auto czasem gubi taką prośbę, a aplikacja ponawiała ją tylko raz. **Poprawki w aucie jeszcze nie sprawdzano.**
