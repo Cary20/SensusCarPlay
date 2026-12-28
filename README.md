@@ -10,6 +10,11 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 1.0.2-beta • Apple CarPlay znów na liście źródeł
+
+- „Apple CarPlay” potrafiło całkiem zniknąć z listy mediów na zegarach. Radio układa tę listę raz i ją zapamiętuje, więc gdy zrobiło to chwilę za wcześnie, CarPlay już się nie pojawiał. Aplikacja każe teraz ułożyć listę od nowa po podłączeniu i po odłączeniu iPhone'a.
+- **W aucie jeszcze nie sprawdzano.**
+
 ## 1.0.1-beta • Aplikacja znów się otwiera, kafelek po wyborze CarPlay na zegarach
 
 - **Ważne: w 1.0.0 włączone „Start with the car” blokowało otwieranie aplikacji po ponownym uruchomieniu auta** (radio kręciło kółkiem bez końca). Start z autem jest usunięty, a przełącznik nieaktywny. Odłącz iPhone'a, zainstaluj tę wersję i uruchom radio ponownie.

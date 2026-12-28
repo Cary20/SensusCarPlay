@@ -5,17 +5,27 @@
     {
       "id": "0x000000E9",
       "name": "SensusCarPlay",
-      "version": "1.0.1-beta",
-      "versionCode": 40,
+      "version": "1.0.2-beta",
+      "versionCode": 41,
       "summary": "CarPlay on the whole centre screen and the map on the driver display. Based on LIVI.",
       "author": "SensusPlay",
-      "url": "packages/0x000000E9-1.0.1-beta.zip",
-      "size": 290857,
-      "sha256": "94d0b0d5581a5be75d1d90f9aa48537ed8628c9eb8d84fc35cc47a6e5d386872",
+      "url": "packages/0x000000E9-1.0.2-beta.zip",
+      "size": 290894,
+      "sha256": "25830d1e99d610592e20cbd818f17bd19ea0d1b67597003c002f07d27d45a297",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "1.0.1-beta",
+          "versionCode": 40,
+          "url": "packages/0x000000E9-1.0.1-beta.zip",
+          "size": 290857,
+          "sha256": "94d0b0d5581a5be75d1d90f9aa48537ed8628c9eb8d84fc35cc47a6e5d386872",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "1.0.0-beta",
           "versionCode": 39,
@@ -122,16 +132,6 @@
           "url": "packages/0x000000E9-0.15.3-alpha.zip",
           "size": 278825,
           "sha256": "c56223cf83fd4ad967f673feba8b2af9c3525c9a18b614c5f83cba2a3eeffb66",
-          "ihu": [
-            "3.2"
-          ]
-        },
-        {
-          "version": "0.15.2-alpha",
-          "versionCode": 28,
-          "url": "packages/0x000000E9-0.15.2-alpha.zip",
-          "size": 278479,
-          "sha256": "af5a34f22f89f001bc1d2a8524f15fac9bc0eec54b92c2a77162baeea805cbd0",
           "ihu": [
             "3.2"
           ]
