@@ -10,6 +10,12 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.18.0-alpha • Kafelki i lista źródeł, drugie podejście
+
+- W 0.17.0 przyciski zadziałały w aucie, ale napisy na kafelkach i lista źródeł się nie zmieniły.
+- Teraz aplikacja wysyła do ekranu radia także zdarzenia, którymi fabryczny CarPlay mówi: jest iPhone, gra, pauza, odłączony.
+- **W aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.** Gdyby radio zachowywało się dziwnie, dotknij **Stop** i odłącz iPhone'a.
+
 ## 0.17.0-alpha • Przyciski w aucie i CarPlay na liście źródeł
 
 - Przyciski następny, poprzedni i play/pauza na kierownicy i pod ekranem: gdy źródłem jest CarPlay, radio przekazuje je tylko fabrycznemu CarPlay. Aplikacja odczytuje je teraz stamtąd i przekazuje do iPhone'a.
