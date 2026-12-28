@@ -10,6 +10,15 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.15.2-alpha • Przycisk do pobrania bibliotek DiPO
+
+Fabryczny CarPlay (`DiPO.exe`) pokazuje w kafelkach „Multimedia z Apple CarPlay” i „Telefon z Apple CarPlay”. Żeby sprawdzić, jak zrobić to samo, potrzebne są biblioteki, których używa.
+
+- Nowy przycisk **Get DiPO libraries**: włóż pendrive, dotknij przycisku i poczekaj na „Saved … of … DiPO libraries”. iPhone nie jest potrzebny. Może to potrwać kilka minut.
+- Pliki trafiają do folderu `SensusCarPlay` na pendrivie (`…-pamiec.bin`). Aplikacja tylko je czyta, niczego w radiu nie zmienia. To pliki Volvo, nie publikuj ich.
+- **Stop** nie zapisuje już bibliotek radia, chyba że mapa nie zadziałała na zegarach.
+- Dźwięk działa tak jak w 0.15.1. **W aucie jeszcze nie sprawdzano.**
+
 ## 0.15.1-alpha • Muzyka z CarPlay po radiu
 
 W teście 0.15.0 w aucie muzyka z CarPlay nie wracała po włączeniu radia: auto odmawiało aplikacji dźwięku. **Poprawki w aucie jeszcze nie sprawdzano.**
