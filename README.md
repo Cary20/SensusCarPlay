@@ -10,6 +10,14 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.15.0-alpha • Dźwięk Siri i rozmów, muzyka po radiu
+
+Wersja próbna. **W aucie jej jeszcze nie sprawdzano**, wyniki pochodzą z testów na komputerze.
+
+- **Rozmowy i Siri:** aplikacja prosi radio o dźwięk tą samą funkcją co fabryczny CarPlay. Radio powinno wyciszyć to, co gra, i potem wrócić do grania. Rozmowy idą tak zawsze. Siri idzie tak, gdy gra coś innego niż muzyka z iPhone'a. Jeśli radio odmówi, działa poprzedni sposób.
+- **Muzyka po przerwie:** gdy inne źródło przejmie dźwięk, iPhone dostaje informację, że to na chwilę. Jeśli auto odda dźwięk w ciągu 30 sekund, iPhone powinien sam wznowić muzykę. Po tym czasie muzykę włącza kierowca, jak w fabrycznym CarPlay.
+- **Raporty:** zostają z trzech poprzednich uruchomień, więc kolejny start nie kasuje śladu po błędzie.
+
 ## 0.14.2-alpha • Bez dodatkowego programu
 
 Aplikacja nie uruchamia już osobnego programu do odczytu nazw funkcji Bluetooth. Odczyt odbywa się na końcu **Wireless test**, gdy ktoś go włączy. **Tej wersji w aucie jeszcze nie sprawdzano.**
