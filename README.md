@@ -10,6 +10,20 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 1.0.5-beta • Start razem z autem (eksperymentalny)
+
+W ustawieniach znów działa przełącznik **Start with the car**. Domyślnie jest wyłączony. **Tej funkcji w aucie jeszcze nie sprawdzano.**
+
+1. Otwórz aplikację, wejdź w ustawienia i włącz przełącznik.
+2. Wyłącz auto, zamknij je i odczekaj kilka minut, aż radio całkiem się wyłączy. Potem uruchom auto i odczekaj około 2 minut.
+3. Otwórz aplikację. Musi się to udać **raz**, zanim autostart zostanie włączony na stałe.
+4. Przy następnym uruchomieniu auta podłącz iPhone'a po około 2 minutach. CarPlay powinien otworzyć się sam.
+
+**Gdy aplikacja się nie otwiera** (kółko kręci się bez końca):
+- Uruchom radio ponownie. Autostart sam wyłącza się na następny start, dopóki okno aplikacji choć raz się nie otworzy.
+- Po dwóch nieudanych startach przełącznik wyłącza się na dobre.
+- Możesz też włożyć pendrive z plikiem `SensusCarPlay-off.txt` (może być pusty). Wyłącza autostart w około 10 sekund i zapisuje raporty na pendrivie. Potem uruchom radio ponownie i usuń ten plik z pendrive'a.
+
 ## 1.0.4-beta • Rozmowa zaczęta zaraz po podłączeniu
 
 - Rozmowa czeka, aż Bluetooth auta puści telefon (zwykle ok. 1 s, najwyżej 2,5 s od podłączenia). Dotyczy tylko rozmów zaczętych od razu po podłączeniu iPhone'a. Tej zmiany w aucie jeszcze nie sprawdzano.
