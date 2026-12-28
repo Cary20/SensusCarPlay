@@ -10,6 +10,12 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.20.0-alpha • Apple CarPlay na liście źródeł (próba)
+
+- Radio dodaje „Apple CarPlay” do listy źródeł tylko wtedy, gdy jego własny program CarPlay odpowie, że ma telefon. Aplikacja ustawia teraz tę odpowiedź na czas połączenia z iPhone'em i cofa ją na końcu.
+- Zmiana jest tylko w pamięci radia. Żaden plik auta nie jest zmieniany, a restart radia ją usuwa.
+- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+
 ## 0.19.0-alpha • Lista źródeł przy zegarach, kolejne podejście
 
 - 0.18.0 w aucie: kafelek mediów pokazuje „Multimedia z Apple CarPlay”, ale na liście źródeł przy zegarach CarPlay nadal nie ma.
