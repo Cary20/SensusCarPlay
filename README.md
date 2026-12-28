@@ -4,11 +4,11 @@ An independent CarPlay receiver for Volvo Sensus IHU 3.2: CarPlay on the centre 
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
-## 1.0.6-beta • Powrót do CarPlay po wyborze na zegarach
+## 1.0.6-beta • Back to CarPlay after choosing it on the driver display
 
-**W aucie jeszcze niesprawdzone.**
-- Po wybraniu **Apple CarPlay** na zegarach radio pokazywało pusty kafelek z nazwą telefonu zamiast naszego okna. Teraz aplikacja prosi radio, żeby samo wczytało kafelek z SensusCarPlay. Jeśli to się nie uda, otwiera okno tak jak dotąd.
-- Muzyka z iPhone'a nie powinna już milknąć po ponownym otwarciu aplikacji.
+- After you chose **Apple CarPlay** on the driver display, the radio showed an empty tile with the phone's name instead of our window. The app now asks the radio to load the SensusCarPlay tile itself. If that does not work, it opens the window as before.
+- The iPhone's music should no longer stop after the app is opened again.
+- **Not tested in the car yet.**
 
 ## 1.0.5-beta • Start with the car (experimental)
 
@@ -323,4 +323,4 @@ After the attempt, disconnect the iPhone and connect it again, and the factory C
 
 License: GPL-3.0-or-later. Components: `NOTICE.txt`.
 
-Kod źródłowy: https://github.com/klusekP/SensusCarPlay-Source (kopia tej wersji jest w folderze `source`).
+Source code: https://github.com/klusekP/SensusCarPlay-Source (a copy of this version is in the `source` folder).
