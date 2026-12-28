@@ -10,13 +10,18 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.21.1-alpha • Kafelek „iPhone” otwiera naszą aplikację
+
+- Po kilku zmianach źródła na zegarach w dolnym kafelku zostawał fabryczny CarPlay („iPhone” z logo), a nasza aplikacja działała niewidoczna. Teraz dotknięcie tego kafelka ma otworzyć naszą aplikację. Dźwięk może na chwilę zniknąć.
+- **W aucie jeszcze nie sprawdzano.**
+
 ## 0.21.0-alpha • Rozmowy tak, jak w fabrycznym CarPlay
 
 - iPhone dostaje dla rozmów te same formaty dźwięku co od fabrycznego CarPlay (8, 16 i 24 kHz). Wcześniej wybierał 32 kHz, którego wyjście rozmów w radiu nie przyjmuje.
 - Przed rozmową sterownik mikrofonu jest przełączany w tryb rozmowy z usuwaniem echa, a po niej z powrotem.
 - Na czas CarPlay radio jest proszone o zwolnienie Bluetooth, a po odłączeniu iPhone'a o jego przywrócenie. **Gdyby Bluetooth nie wrócił sam, otwórz aplikację jeszcze raz albo włącz go w ustawieniach radia.**
 - Mapa na zegarach sięga niżej, prawie do cienkiej linii, a wskazówki mają odstęp od górnej krawędzi.
-- **W aucie jeszcze nie sprawdzano, próbuj na postoju.**
+- Sprawdzone w aucie (V90CC, IHU 3.2): rozmowy i nowe położenie mapy działają.
 
 ## 0.20.2-alpha • Wybór CarPlay na zegarach
 
