@@ -10,6 +10,15 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.16.0-alpha • Źródłem dźwięku radia jest CarPlay
+
+- Gdy puścisz muzykę z iPhone'a, aplikacja prosi radio o przełączenie źródła na „CarPlay”, tak jak fabryczny CarPlay. Po wybraniu radia FM iPhone powinien się zatrzymać.
+- Po odłączeniu iPhone'a i po **Stop** aplikacja prosi o powrót poprzedniego źródła.
+- Jeśli radio odmówi, działa sposób z 0.15.1: iPhone gra, a FM jest wyciszone.
+- Po zatrzymaniu muzyki w CarPlay radio nie wraca samo: wybierz je w kafelku mediów. Tak robi też fabryczny CarPlay.
+- Biblioteki z 0.15.3 skopiowały się w aucie bez problemu.
+- **W aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.** Gdyby radio zachowywało się dziwnie, dotknij **Stop** i wybierz źródło w radiu.
+
 ## 0.15.3-alpha • Ostrożniejsze pobieranie bibliotek DiPO
 
 - **0.15.2 zawieszała radio** po dotknięciu **Get DiPO libraries** (sprawdzone w aucie, przyczyna nieustalona). Nie używaj tego przycisku w 0.15.2.
