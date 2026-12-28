@@ -4,13 +4,19 @@ An independent CarPlay receiver for Volvo Sensus IHU 3.2: CarPlay on the centre 
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
+## 1.0.8-beta • Icon and name on the small view, the tile after choosing CarPlay from the home screen
+
+- The small view now has a bar at the top with the app's icon and name. That area used to be black.
+- If you had left CarPlay with the Home button and then chose **Apple CarPlay** on the driver display, the radio put its own empty CarPlay in place of our tile. The app now asks the radio to bring the SensusCarPlay tile back. Tap it to open CarPlay.
+- **Not tested in the car yet.**
+
 ## 1.0.7-beta • Better sound for music
 
 - Music now goes to the radio's output for media, the one the factory CarPlay uses. Until now it went to the output for directions and short sounds, probably the reason for the poor quality. Siri and calls are unchanged.
 - If the radio refuses that output, the app goes back to the old way by itself. **If you hear no music at all**, disconnect the iPhone, open the settings, choose **Test** and tap **Music output**, so that it says “old way”. Then connect the iPhone again.
 - The media tile no longer stays at “Loading…” after you choose **Apple CarPlay** on the driver display. This was a mistake in 1.0.6.
 - If you had left CarPlay with the Home button before choosing it on the driver display, its tile now stays as it is. Tap it to open CarPlay.
-- **Not tested in the car yet.**
+- **Tested in the car:** music sounds clearly better.
 
 ## 1.0.6-beta • Back to CarPlay after choosing it on the driver display
 
