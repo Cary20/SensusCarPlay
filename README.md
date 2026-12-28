@@ -10,6 +10,12 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.15.3-alpha • Ostrożniejsze pobieranie bibliotek DiPO
+
+- **0.15.2 zawieszała radio** po dotknięciu **Get DiPO libraries** (sprawdzone w aucie, przyczyna nieustalona). Nie używaj tego przycisku w 0.15.2.
+- Teraz aplikacja czyta biblioteki tylko z pamięci działającego `DiPO.exe`, niczego nie doładowuje i nie zagląda do innych programów. Najpierw zapisuje pliki u siebie, potem na pendrive, powoli i z niskim priorytetem. Po 5 minutach sama kończy.
+- **W aucie jeszcze nie sprawdzano. Próbuj tylko na postoju.** Jeśli ekran zgaśnie, wyjmij pendrive.
+
 ## 0.15.2-alpha • Przycisk do pobrania bibliotek DiPO
 
 Fabryczny CarPlay (`DiPO.exe`) pokazuje w kafelkach „Multimedia z Apple CarPlay” i „Telefon z Apple CarPlay”. Żeby sprawdzić, jak zrobić to samo, potrzebne są biblioteki, których używa.
