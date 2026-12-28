@@ -10,6 +10,13 @@ Osobna aplikacja w tym samym repozytorium, pakiet 0x000000EB. Docelowo pokaże n
 
 Zatrzymaj SensusCarPlay, zanim użyjesz SensusTube. Plik `film.bin` z raportu zawiera adresy oglądanych filmów, więc go nie publikuj.
 
+## 0.17.0-alpha • Przyciski w aucie i CarPlay na liście źródeł
+
+- Przyciski następny, poprzedni i play/pauza na kierownicy i pod ekranem: gdy źródłem jest CarPlay, radio przekazuje je tylko fabrycznemu CarPlay. Aplikacja odczytuje je teraz stamtąd i przekazuje do iPhone'a.
+- Po połączeniu iPhone'a aplikacja zgłasza radiu, że CarPlay działa, tak jak fabryczny. „Apple CarPlay” powinien pojawić się na liście źródeł, także przy zegarach. Wybranie go na liście przy zegarach puszcza muzykę z iPhone'a.
+- Przełączanie źródeł z 0.16.0 działa w aucie.
+- **Przycisków i listy źródeł w aucie jeszcze nie sprawdzano, pierwszy raz próbuj na postoju.**
+
 ## 0.16.0-alpha • Źródłem dźwięku radia jest CarPlay
 
 - Gdy puścisz muzykę z iPhone'a, aplikacja prosi radio o przełączenie źródła na „CarPlay”, tak jak fabryczny CarPlay. Po wybraniu radia FM iPhone powinien się zatrzymać.
