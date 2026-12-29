@@ -27,16 +27,6 @@
           ]
         },
         {
-          "version": "1.0.14-beta",
-          "versionCode": 53,
-          "url": "packages/0x000000E9-1.0.14-beta.zip",
-          "size": 336265,
-          "sha256": "e3374a5810f2368d80e9a3f641790af3d4e44ce658b321d202dd93e4a25c0b59",
-          "ihu": [
-            "3.2"
-          ]
-        },
-        {
           "version": "1.0.13-beta",
           "versionCode": 52,
           "url": "packages/0x000000E9-1.0.13-beta.zip",
