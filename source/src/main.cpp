@@ -128,6 +128,15 @@ public:
   // The buttons for play, next and previous come as keys, to the app that has the car's sound. After shell.cpp of
   // SensusAndroidAutoPlus by aaayd. At times only the end of a press is told.
   int pressed=0; unsigned keysLogged=0;
+  bool playDown=false,playLongHandled=false; DWORD playDownAt=0;
+  void switchDimMode() {
+    if(!shared::area) return;
+    const unsigned ov=shared::area->dimOverride;
+    const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
+    const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
+    shared::area->dimOverride=0x80u|next;
+    ihu_log(L"[host] DIM mode switched to %u",next);
+  }
   bool eventFilter(QObject *,QEvent *e) override {
     const int type=e->type();
     if(type!=QEvent::KeyPress && type!=QEvent::KeyRelease) return false;
@@ -135,6 +144,26 @@ public:
     const int code=k->key(),key=code==0x01000080 || code==0x01000085 || code==0x01000086 ? 3 : code==0x01000083 ? 4 : code==0x01000082 ? 5 : 0;
     if(keysLogged++<200) ihu_log(L"[host] key %x %s",code,type==QEvent::KeyPress ? L"down" : L"up");
     if(!key) return false;
+    if(key==3) {
+      if(type==QEvent::KeyPress) {
+        if(!k->isAutoRepeat() && !playDown) { playDown=true; playDownAt=GetTickCount(); playLongHandled=false; }
+        else if(playDown && !playLongHandled && (int)(GetTickCount()-playDownAt)>=2000) { playLongHandled=true; switchDimMode(); }
+        pressed=3;
+        return true;
+      }
+      if(k->isAutoRepeat()) return true;
+      if(playDown) {
+        if(!playLongHandled) {
+          if((int)(GetTickCount()-playDownAt)>=2000) switchDimMode();
+          else if(shared::area && shared::area->status.now) shared::press(3);
+        }
+        playDown=false; playLongHandled=false; pressed=0;
+      } else {
+        if(pressed!=3 && shared::area && shared::area->status.now) shared::press(3);
+        pressed=0;
+      }
+      return true;
+    }
     if(k->isAutoRepeat()) return true;
     const bool now=type==QEvent::KeyPress || pressed!=key;
     pressed=type==QEvent::KeyPress ? key : 0;
@@ -165,6 +194,7 @@ public:
   unsigned seenDim=99;
   void readStatus() {
     const DWORD now=GetTickCount();
+    if(playDown && !playLongHandled && (int)(now-playDownAt)>=2000) { playLongHandled=true; switchDimMode(); }
     if(shared::area) {
       const unsigned ov=shared::area->dimOverride;
       const unsigned dm=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;

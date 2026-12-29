@@ -89,6 +89,16 @@ static void button(unsigned kind,unsigned press) {
     if(now) shared::press(key);
 }
 static void step() {
+    if(playDown && !playLongHandled && (int)(GetTickCount()-playDownAt)>=2000) {
+        playLongHandled=true;
+        if(shared::area) {
+            const unsigned ov=shared::area->dimOverride;
+            const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
+            const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
+            shared::area->dimOverride=0x80u|next;
+            ihu_log(L"[wheel] DIM mode switched to %u",next);
+        }
+    }
     if(!queue) return;
     unsigned written=queue[1];
     // A button's question that is just being written: its values follow at once
