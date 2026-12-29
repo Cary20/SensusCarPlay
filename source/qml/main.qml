@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.11-dim3"
+    property string version: "1.0.11-dim4"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -151,6 +151,17 @@ Item {
         x: placeX; y: placeY
         width: placeWidth || root.width; height: placeHeight || root.height
         color: "#09090b"; clip: true
+        Image {
+            anchors.fill: parent
+            source: "bg.jpg"
+            fillMode: Image.PreserveAspectCrop
+            visible: !big || !now || !!mainError || page>0
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: "#9a09090b"
+            visible: !big || !now || !!mainError || page>0
+        }
         Item {
             visible: big
             width: parent.width; height: 100
