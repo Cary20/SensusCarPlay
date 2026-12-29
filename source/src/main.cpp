@@ -162,8 +162,14 @@ public:
       {"exported",seen.exported},{"now",seen.now},{"mapDecoder",seen.decoder},{"mapDrawn",seen.drawn},{"mapDisplay",seen.display},{"soundKind",seen.soundKind},{"sounded",seen.sounded},{"saving",seen.saving}};
     for(auto &v:all) set(v.name,(int)v.value);
   }
+  unsigned seenDim=99;
   void readStatus() {
     const DWORD now=GetTickCount();
+    if(shared::area) {
+      const unsigned ov=shared::area->dimOverride;
+      const unsigned dm=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
+      if(dm!=seenDim) { seenDim=dm; set("dimMode",(int)dm); }
+    }
     if(running>1 || now-readAt<500) return;
     readAt=now;
     const check::Status s=shared::area ? shared::area->status : check::Status{};
@@ -225,6 +231,10 @@ public:
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
+    if(what>=11 && what<=14) {
+      if(shared::area) { shared::area->dimMode=(unsigned)(what-11); shared::area->dimOverride=0; seenDim=shared::area->dimMode; set("dimMode",(int)seenDim); }
+      return;
+    }
     if(what==6) { if(running!=1 && blue!=1) { libraries::start(g_base); showLibraries(); } return; }
     if(what==7 || what==8) {
       const bool done=boot::set(g_base,g_dir,what==7),now=boot::wanted(g_base);

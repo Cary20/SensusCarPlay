@@ -9,7 +9,8 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.11 beta"
+    property string version: "1.0.11-dim3"
+    property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
     property int running: 0
@@ -157,7 +158,7 @@ Item {
             Text {
                 x: settings ? 36 : 104; anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: settings ? 40 : 30; font.bold: true; color: "white"
-                text: settings ? "Settings" : "SensusCarPlay"
+                text: settings ? "Settings" : "张朵泰"
             }
             Item {
                 objectName: "gear"
@@ -173,25 +174,40 @@ Item {
         }
         Column {
             visible: !big
-            anchors.centerIn: parent; width: parent.width-72; spacing: 22
+            anchors.centerIn: parent; width: parent.width-64; spacing: 16
             Text {
                 visible: pane.height>300
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36
-                font.bold: true; color: "white"; text: banner ? headline : "SensusCarPlay"
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+                font.bold: true; color: "white"; text: banner ? headline : "张朵泰"
             }
             Text {
                 objectName: "tileWords"
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
-                font.pixelSize: 26; color: failed ? warning : secondary
-                text: banner && now && !mainError && !blue ? "Open CarPlay on the centre display." :
-                      running || blue || libraries ? words : "Open full screen to get started."
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                font.pixelSize: 22; color: failed ? warning : secondary
+                text: banner && now && !mainError && !blue ? "CarPlay 已连接 · 点击进入全屏" :
+                      running || blue || libraries ? words : "点击全屏启动 CarPlay"
             }
             Rectangle {
                 objectName: "wide"
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 352; height: 86; radius: 43; color: larger.pressed ? "#0055b7" : "#076bdf"
-                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 29; font.bold: true; color: "white"; text: "Full screen" }
+                width: 340; height: 74; radius: 37; color: larger.pressed ? "#0055b7" : "#076bdf"
+                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 27; font.bold: true; color: "white"; text: "全屏 CarPlay" }
+            }
+            Row {
+                z: 5
+                visible: pane.height>240
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width; height: 46; spacing: 8
+                Repeater {
+                    model: ["自动", "仅地图", "地图+音乐", "纯音乐"]
+                    delegate: Rectangle {
+                        width: (parent.width-24)/4; height: 46; radius: 14
+                        color: dimMode===index ? accent : "#24242a"
+                        Text { anchors.centerIn: parent; font.pixelSize: 18; font.bold: dimMode===index; color: "white"; text: modelData }
+                        MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
+                    }
+                }
             }
         }
         Item {
@@ -285,6 +301,23 @@ Item {
                           autoFailed ? "The setting could not be changed. Close the app, open it and try again." :
                           autoStart ? "On (experimental). SensusCarPlay gets ready about a minute after the car is started. After the next start, open the app once: only then does it stay on. If the app does not open, restart the car once more, or plug in a USB stick with a file named SensusCarPlay-off." :
                                       "Off. Experimental: turn it on to have CarPlay open by itself when you plug in the iPhone."
+            }
+            Rectangle {
+                x: 0; y: 260; width: parent.width; height: 156; radius: 24; color: surface
+                Text { x: 26; y: 20; font.pixelSize: 26; color: "white"; text: "仪表盘视图 (DIM)" }
+                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "长按播放/暂停键 2 秒切换" }
+                Row {
+                    x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
+                    Repeater {
+                        model: ["自动", "仅地图", "地图+音乐", "音乐"]
+                        delegate: Rectangle {
+                            width: (parent.width-36)/4; height: 60; radius: 16
+                            color: dimMode===index ? accent : "#323238"
+                            Text { anchors.centerIn: parent; font.pixelSize: 21; font.bold: dimMode===index; color: "white"; text: modelData }
+                            MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
+                        }
+                    }
+                }
             }
             Text {
                 x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 40; width: parent.width-44

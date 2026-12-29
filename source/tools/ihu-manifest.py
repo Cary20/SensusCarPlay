@@ -45,10 +45,13 @@ def main(conf, folder):
         if not (Path(folder) / c['SleepingService']).is_file():
             sys.exit(f'{c["SleepingService"]} is not in {folder}')
         out.append(f';erviceProcessName1 = "{c["SleepingService"]}"')
+    zh = c.get('DisplayName', name)
     for lang in NAMES:
-        out += ['', f'[ApplicationName{lang}]', q('ApplicationName', name)]
+        disp = zh if lang.startswith('CHINESE_') else name
+        out += ['', f'[ApplicationName{lang}]', q('ApplicationName', disp)]
     for lang in SPOKEN:
-        out += ['', f'[TTSName{lang}]', q('ApplicationNameTTS', name)]
+        disp = zh if lang.startswith('CHINESE_') else name
+        out += ['', f'[TTSName{lang}]', q('ApplicationNameTTS', disp)]
     out += ['', '[Framework]', q('BuildVersion', 'v' + c['VersionName']), q('IhuGenerations', 'ALL'), q('AppStatus', 'Debug'), q('AppIcon', files['AppIcon']), 'EnableAnalytics = false',
             q('ProjectApplicationName', name), '']
     (Path(folder) / 'ManifestFile.ini').write_bytes(b'\xff\xfe' + '\n'.join(out).encode('utf-16-le'))

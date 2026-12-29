@@ -28,6 +28,7 @@ struct Area {
     struct { unsigned on,known,port; char id[40],mac[18]; unsigned char number[6]; } air;
     unsigned micMode;                                     // the microphone is set up for a call (voice.h); to be undone
     unsigned micRate,micIn,micOut; short mic[MicSize];   // micRate: 0, the phone does not listen
+    unsigned dimMode,dimOverride;                        // 0 auto, 1 map, 2 map+music bar, 3 music view
 };
 static Area *area;
 #ifndef TEST
