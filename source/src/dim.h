@@ -281,17 +281,18 @@ static void overlayMusicBar(unsigned char *dst,const unsigned char *src,bool pla
     memcpy(dst+Top*W,src+Top*W,(size_t)(Lines*W));
     memcpy(dst+W*H+(Top/2)*W,src+W*H+(Top/2)*W,(size_t)((Lines/2)*W));
     updateBands(playing);
-    drawAAPill(dst,212.0f,387.0f,428.0f,409.0f,11.0f,10,12,16,64,200,206,216,68);
-    drawAACircleRainbow(dst,226.0f,398.0f,6.5f,1.2f,165);
-    drawAAPlay(dst,226.5f,398.0f,3.2f,playing,240,242,246,190);
-    for(int i=0;i<32;i++) {
-        const int bx=244+i*5;
-        const int halfH=1+(int)bands[i*48/32]*6/100;
-        int r,g,b; hsvToRgb((float)i/31.0f*300.0f,0.78f,0.96f,r,g,b);
+    drawAAPill(dst,112.0f,368.0f,528.0f,410.0f,21.0f,10,12,16,64,200,206,216,68);
+    drawAACircleRainbow(dst,138.0f,389.0f,12.0f,1.6f,175);
+    drawAAPlay(dst,139.0f,389.0f,6.0f,playing,240,242,246,195);
+    for(int i=0;i<44;i++) {
+        const int bx=166+i*8;
+        const int halfH=2+(int)bands[i*48/44]*12/100;
+        int r,g,b; hsvToRgb((float)i/43.0f*300.0f,0.78f,0.96f,r,g,b);
         unsigned char cy,cu,cv; rgbToYuv(r,g,b,cy,cu,cv);
         for(int dy=-halfH;dy<=halfH;dy++) {
-            const float edge=1.0f-(fAbs((float)dy)/(float)(halfH+1))*0.45f;
-            blendPx(dst,bx,398+dy,cy,cu,cv,(U)(120*edge));
+            const float edge=1.0f-(fAbs((float)dy)/(float)(halfH+1))*0.42f;
+            blendPx(dst,bx,389+dy,cy,cu,cv,(U)(125*edge));
+            blendPx(dst,bx+1,389+dy,cy,cu,cv,(U)(125*edge));
         }
     }
 }
