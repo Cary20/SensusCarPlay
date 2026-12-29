@@ -40,11 +40,19 @@ static void find() {
     if(lookAt && (int)(t-lookAt)<3000) return;
     lookAt=t|1;
     if(!list && !(list=memory(L"UI_FUNCDB_SHAREDINFO_MEMORY"))) return;
+    static bool probedServices=false;
     int found=-1;
     for(int i=0,n=(int)list[0x80/4];i<n && i<40;i++) {
         const volatile WORD *w=(const volatile WORD*)list+(0x88+128*i)/2;
+        if(!probedServices) {
+            wchar_t svc[64]; int k=0;
+            for(;k<63 && w[k];k++) svc[k]=(wchar_t)w[k];
+            svc[k]=0;
+            ihu_log(L"[probe] funcdb[%d]=%ls",i,svc);
+        }
         if(w[0]=='D' && w[1]=='I' && w[2]=='P' && w[3]=='O' && !w[4]) found=i;
     }
+    probedServices=true;
     if(found<0 || found==at) return;
     wchar_t name[48];
     wsprintfW(name,L"UI_FUNCDB_QUEUE_FUNCTION_%02d",found);

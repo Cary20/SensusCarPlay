@@ -47,13 +47,26 @@ static bool no(const wchar_t *what) { if(why!=what && told<40) { ++told; why=wha
 static unsigned table(unsigned manager) {
     unsigned cell=0;
     if(!word(manager+4,cell)) return 0;
+    static bool probedTables=false;
+    unsigned found=0; int logged=0;
     for(int i=0;i<1000 && cell;i++) {
         unsigned c[3],e[2];
-        if(!fourth::get(cell,c,12) || !fourth::get(c[2],e,8)) return 0;
-        if(same(e[0],"DIMChart_SourceListDB")) return e[1];
+        if(!fourth::get(cell,c,12) || !fourth::get(c[2],e,8)) break;
+        if(!probedTables && logged<80) {
+            unsigned v[16]={}; char nm[64]={};
+            if(e[0]>=0x10000 && fourth::get(e[0]&~3u,v,sizeof v)) {
+                const char *p=(const char*)v+(e[0]&3u);
+                int k=0; for(;k<60 && p[k]>=32 && p[k]<127;k++) nm[k]=p[k];
+                nm[k]=0;
+                if(k>0) { ++logged; ihu_log(L"[probe] table=%S",nm); }
+            }
+        }
+        if(!found && same(e[0],"DIMChart_SourceListDB")) found=e[1];
+        if(found && probedTables) return found;
         cell=c[1];
     }
-    return 0;
+    if(logged>0) probedTables=true;
+    return found;
 }
 // Where a column stands in a line. kinds: four bits for each, the first one the highest. Small ones share a word, the first in its upper part
 static unsigned place(const unsigned *kinds,unsigned which,unsigned &kind) {
@@ -136,12 +149,47 @@ static unsigned numbers(const volatile unsigned *q,unsigned (&v)[7]) {
 }
 // The event stays where it was put, also after the HMI has taken it. count: a phone is with us
 static unsigned heldKey,heldAt,others; static bool first=true,inside;
+static bool hasW(const wchar_t *h,const wchar_t *n) {
+    for(;*h;h++) { unsigned i=0; while(n[i] && h[i]==n[i]) ++i; if(!n[i]) return true; }
+    return false;
+}
 static void listen(bool count) {
     const volatile unsigned *q=__atomic_load_n(&tiles::queue,__ATOMIC_ACQUIRE);
     if(!q) return;
     static const char name[]="NotifyDataUpdate";
     enum : unsigned { Look=256 };
     const unsigned written=q[1],t=GetTickCount();
+    static unsigned seenWritten=0,evLogged=0;
+    if(written!=seenWritten) {
+        unsigned pos=(written>seenWritten && seenWritten<=tiles::Room) ? seenWritten : 0;
+        seenWritten=written<=tiles::Room ? written : 0;
+        while(pos+24<=seenWritten && evLogged<80) {
+            const unsigned w=4+pos/4;
+            const unsigned fl=q[w], fw=(fl*2+3)/4;
+            if(!fl || fl>32 || pos+(2+fw)*4>seenWritten) break;
+            const unsigned el=q[w+1+fw], ew=(el*2+3)/4;
+            if(!el || el>64 || pos+(4+fw+ew)*4>seenWritten) break;
+            const unsigned kind=q[w+1+fw+1+ew+1];
+            unsigned stepWords=4+fw+ew, val=0;
+            wchar_t fromS[36]={}, evtS[68]={}, txtS[64]={};
+            for(unsigned i=0;i<fl && i<32;i++) fromS[i]=(wchar_t)((q[w+1+i/2]>>((i&1)*16))&0xffff);
+            for(unsigned i=0;i<el && i<64;i++) evtS[i]=(wchar_t)((q[w+2+fw+i/2]>>((i&1)*16))&0xffff);
+            if(kind==tiles::Number) { val=q[w+stepWords]; stepWords+=1; }
+            else if(kind==tiles::Text && pos+(stepWords+1)*4<=seenWritten) {
+                const unsigned tl=q[w+stepWords], tw=(tl*2+3)/4;
+                if(tl<=256 && pos+(stepWords+1+tw)*4<=seenWritten) {
+                    for(unsigned i=0;i<tl && i<60;i++) txtS[i]=(wchar_t)((q[w+stepWords+1+i/2]>>((i&1)*16))&0xffff);
+                    stepWords+=1+tw;
+                } else break;
+            }
+            if(pos+stepWords*4>seenWritten) break;
+            pos+=stepWords*4;
+            if(hasW(evtS,L"Media") || hasW(evtS,L"Dim") || hasW(evtS,L"Track") || hasW(evtS,L"Title") || hasW(evtS,L"Artist") || hasW(evtS,L"Album") || hasW(evtS,L"Info") || hasW(evtS,L"Sound") || hasW(evtS,L"IPod") || hasW(fromS,L"BT") || hasW(fromS,L"Media")) {
+                ++evLogged;
+                ihu_log(L"[probe] ev %ls.%ls k=%u v=%u t=%ls",fromS,evtS,kind,val,txtS);
+            }
+        }
+    }
     unsigned v[7],best[7]={}; bool any=false,in=false; unsigned where=0;
     for(unsigned i=4;i<4+Look;i++) {
         if(q[i]!=16 || q[i+1]!=('N'|'o'<<16)) continue;
