@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim12"
+    property string version: "1.0.16-dim13"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -81,29 +81,29 @@ Item {
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
-    property string guide: running===4 ? "接收器未能启动" :
-        running===3 ? "接收器异常退出，请在设置→诊断中导出日志" :
-        running===2 ? (problem ? "接收器启动失败" : live ? "连接已断开" : joined ? "握手中断" : phone ? "已检测到 iPhone 但未连接" : "未检测到 iPhone")+(exported===1 ? "，日志已存至 U 盘" : "，可在设置→诊断导出日志") :
-        running===1 ? (saving ? "正在保存诊断日志，请勿拔出 U 盘" : step<2 ? "正在初始化，请稍候…" :
-                       now ? (mainError ? "已连接但无画面，请在设置→诊断导出日志" : "CarPlay 已连接") :
-                       live ? "连接已断开，请重新插拔数据线" :
-                       joined ? "正在配对，请在手机上解锁并允许 CarPlay" :
-                       phone ? "已识别手机，请解锁并允许 CarPlay" :
-                               "请解锁 iPhone 并插入白框 USB 接口") :
-        "请先拔掉数据线，点击「连接 CarPlay」后再插入"
+    property string guide: running===4 ? "接收服务未启动" :
+        running===3 ? "服务已中止，请在诊断中导出日志" :
+        running===2 ? (problem ? "服务启动受阻" : live ? "连接已断开" : joined ? "配对未完成" : phone ? "已识别设备，未完成连接" : "未检测到 iPhone")+(exported===1 ? " · 日志已保存" : " · 可导出诊断日志") :
+        running===1 ? (saving ? "正在写入诊断日志，请勿移除 U 盘" : step<2 ? "正在初始化车载通道…" :
+                       now ? (mainError ? "已连接但画面未就绪，请导出诊断日志" : "CarPlay 已就绪") :
+                       live ? "设备已断开，请重新连接" :
+                       joined ? "请在 iPhone 上解锁并授权 CarPlay" :
+                       phone ? "已识别 iPhone，请解锁屏幕" :
+                               "请解锁 iPhone 并接入白框 USB 接口") :
+        "请先移除数据线，轻触「开启 PolarPlay」后重新接入"
     // 0 waiting, 1 good, 2 bad
     function none(text) { return over ? text : "等待中" }
     function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("未执行"), good ? 1 : bad ? 2 : 0] }
     property var rows: [
-        row("车机防火墙", wall===1, wall, "已放行", "错误 "+(wall&65535)),
-        row("接收器状态", shownToPhone===1, shownToPhone || problem, "已广播", "错误 "+(problem || (shownToPhone&65535))),
-        row("手机响应", asked>=200 && asked<300, asked, "已应答", asked===1 ? "无响应" : "被拒绝: "+asked),
-        row("数据握手", joined, false, "已连接", ""),
-        row("加密配对", verified===1, verified===2 || paired===2, "已通过", "被拒绝"),
-        row("苹果芯片鉴权", chip>0 && chip<65536, chip>=65536, "已签名", "未签名"),
-        row("音频流", sounded, false, soundKind===1 ? "音乐" : soundKind===2 ? "语音" : "已收到", ""),
-        row("中控全屏画面", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "错误 "+mainError),
-        row("仪表盘地图", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "已投屏   •   "+mapDrawn, mapDisplay ? "显示错误 "+mapDisplay : "解码错误 "+(mapDecoder&65535))
+        row("系统防火墙", wall===1, wall, "已放行", "错误 "+(wall&65535)),
+        row("车载接收端", shownToPhone===1, shownToPhone || problem, "已广播", "错误 "+(problem || (shownToPhone&65535))),
+        row("设备应答", asked>=200 && asked<300, asked, "已应答", asked===1 ? "无响应" : "已拒绝: "+asked),
+        row("数据握手", joined, false, "已建立", ""),
+        row("安全配对", verified===1, verified===2 || paired===2, "已通过", "未通过"),
+        row("硬件鉴权", chip>0 && chip<65536, chip>=65536, "已认证", "未认证"),
+        row("无损音频", sounded, false, soundKind===1 ? "媒体" : soundKind===2 ? "语音" : "已就绪", ""),
+        row("中控全屏", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "错误 "+mainError),
+        row("仪表投屏", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "已投屏   •   "+mapDrawn, mapDisplay ? "显示错误 "+mapDisplay : "解码错误 "+(mapDecoder&65535))
     ]
     property int autoStart: 0
     property int oldMusic: 0                             // music goes the way it did before 1.0.7
@@ -113,22 +113,22 @@ Item {
     property bool settings: big && page>0
     onNowChanged: if(now) page=0                         // when the phone has gone, the first screen is there again
     property string words: libraries && running!==1 && blue!==1 ? libraryGuide : blue ? blueGuide : guide
-    // Keep graphics static and use the system font on the head unit.
-    property color surface: "#1c1c1e"
-    property color secondary: "#b1b1ba"
-    property color accent: "#64b2ff"
+    // Nordic Polestar Engineered palette
+    property color surface: "#18181b"
+    property color secondary: "#a6a6b0"
+    property color accent: "#e5b84b"
     property color warning: "#ffb340"
     property color positive: "#42df80"
     property bool failed: running===3 || running===4 || (running===2 && !live) ||
                           !!mainError || blue===3 || libraries>=3
     property string headline: libraries && running!==1 && blue!==1 ?
-                                  ["", "正在导出", "导出完成", "请插入 U 盘", "导出失败"][libraries] :
-                              blue ? (blue===1 ? "无线测试中" : "测试结束") :
-                              running===1 ? (saving ? "正在保存" : step<2 ? "初始化中…" :
+                                  ["", "正在导出", "导出完成", "请接入 U 盘", "导出失败"][libraries] :
+                              blue ? (blue===1 ? "无线测试中" : "测试已结束") :
+                              running===1 ? (saving ? "正在保存" : step<2 ? "系统就绪中" :
                                   now ? (mainError ? "画面异常" : "已连接") :
-                                  live ? "已断开" : joined || phone ? "正在连接…" : "请插入数据线") :
-                              failed ? "连接失败" : running ? "已断开" : "请连接 iPhone"
-    property string actionText: running===1 ? "断开连接" : running ? "重新连接" : "连接 CarPlay"
+                                  live ? "已断开" : joined || phone ? "正在建立连接" : "请接入数据线") :
+                              failed ? "未能连接" : running ? "已断开" : "连接 iPhone"
+    property string actionText: running===1 ? "断开连接" : running ? "重新连接" : "开启 PolarPlay"
     property bool canConnect: libraries!==1 && blue!==1 && (running!==1 || step>1)
 
     // The radio owns this part of the tile. All controls stay below it.
@@ -169,7 +169,7 @@ Item {
             Text {
                 x: settings ? 36 : 104; anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: settings ? 40 : 28; font.bold: true; color: "white"
-                text: settings ? "设置" : "张朵泰"
+                text: settings ? "设置" : "PolarPlay"
             }
             Item {
                 objectName: "gear"
@@ -190,21 +190,23 @@ Item {
             Text {
                 visible: pane.height>300
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 26
-                font.bold: true; color: "white"; text: banner ? headline : "张朵泰"
+                font.bold: true; color: "white"; text: banner ? headline : "PolarPlay"
             }
             Text {
                 objectName: "tileWords"
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 font.pixelSize: 22; color: failed ? warning : secondary
-                text: banner && now && !mainError && !blue ? "CarPlay 已连接 · 点击进入全屏" :
-                      running || blue || libraries ? words : "点击全屏启动 CarPlay"
+                text: banner && now && !mainError && !blue ? "已连接 · 轻触进入全屏" :
+                      running || blue || libraries ? words : "轻触进入全屏 CarPlay"
             }
             Rectangle {
                 objectName: "wide"
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 340; height: 74; radius: 37; color: larger.pressed ? "#0055b7" : "#076bdf"
-                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 27; font.bold: true; color: "white"; text: "全屏 CarPlay" }
+                width: 340; height: 74; radius: 37
+                color: larger.pressed ? "#2c2d33" : "#1c1d22"
+                border.color: accent; border.width: 2
+                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 26; font.bold: true; color: "white"; text: "全屏 PolarPlay" }
             }
             Row {
                 z: 5
@@ -215,8 +217,10 @@ Item {
                     model: ["自动", "仅地图", "地图+音乐", "纯音乐"]
                     delegate: Rectangle {
                         width: (parent.width-24)/4; height: 46; radius: 14
-                        color: dimMode===index ? accent : "#24242a"
-                        Text { anchors.centerIn: parent; font.pixelSize: 18; font.bold: dimMode===index; color: "white"; text: modelData }
+                        color: dimMode===index ? "#2d2a20" : "#222227"
+                        border.color: dimMode===index ? accent : "transparent"
+                        border.width: dimMode===index ? 2 : 0
+                        Text { anchors.centerIn: parent; font.pixelSize: 18; font.bold: dimMode===index; color: dimMode===index ? accent : "white"; text: modelData }
                         MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
                     }
                 }
@@ -249,7 +253,9 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 102
                 width: parent.width-128; height: 96; radius: 48
                 color: !start.enabled ? surface : running===1 ? (start.pressed ? "#652527" : "#3e1a1e") :
-                       start.pressed ? "#0055b7" : "#076bdf"
+                       start.pressed ? "#2c2d33" : "#1c1d22"
+                border.color: !start.enabled || running===1 ? "transparent" : accent
+                border.width: !start.enabled || running===1 ? 0 : 2
                 Text {
                     anchors.centerIn: parent; font.pixelSize: 32; font.bold: true
                     color: !start.enabled ? secondary : running===1 ? "#ff7572" : "white"
@@ -270,7 +276,7 @@ Item {
                 }
                 Text {
                     font.pixelSize: 22; color: secondary
-                    text: (blue===1 ? "无线" : "有线") + (now ? " · 已连接" : running===1 || blue===1 ? " · 连接中…" : " · 待命") +
+                    text: (blue===1 ? "无线" : "有线") + (now ? " · 已连接" : running===1 || blue===1 ? " · 连接中…" : " · 就绪") +
                           (autoStart ? "   •   随车自启" : "")
                 }
             }
@@ -283,10 +289,10 @@ Item {
                 Rectangle {
                     objectName: "tab"+index
                     width: (parent.width-12)/2; height: 62; radius: 16; x: 5+index*(width+2); y: 5
-                    color: page===index+1 ? "#444449" : tabTap.pressed ? "#303034" : "transparent"
+                    color: page===index+1 ? "#36363c" : tabTap.pressed ? "#28282d" : "transparent"
                     Text {
                         anchors.centerIn: parent; font.pixelSize: 25; font.bold: page===index+1
-                        color: "white"; text: index ? "诊断" : "常规"
+                        color: page===index+1 ? accent : "white"; text: index ? "诊断" : "常规"
                     }
                     MouseArea { id: tabTap; anchors.fill: parent; onClicked: page=index+1 }
                 }
@@ -309,23 +315,25 @@ Item {
             Text {
                 objectName: "explain"
                 x: 22; y: 120; width: parent.width-44; wrapMode: Text.WordWrap; font.pixelSize: 24; color: autoFailed ? warning : secondary
-                text: autoFailed===2 ? "已自动关闭：连续两次随车启动没能打开界面，可以重新打开再试。" :
-                          autoFailed ? "开关没改成功，关闭应用重开再试一下。" :
-                          autoStart ? "已开启（实验功能）：发动车约 1 分钟后自动就绪。如果下次启动卡住，重启车机或在 U 盘放空文件 SensusCarPlay-off 即可。" :
-                                      "已关闭（实验功能）：开启后以后插上手机会自动弹出全屏 CarPlay。"
+                text: autoFailed===2 ? "已自动关闭：连续两次随车启动未能打开界面，可重新开启再试。" :
+                          autoFailed ? "设置未生效，请重启应用后再试。" :
+                          autoStart ? "已启用：车辆启动约 1 分钟后自动就绪。如需停用，重启车机或在 U 盘放置 SensusCarPlay-off 空文件。" :
+                                      "未启用：开启后接入 iPhone 将自动进入全屏 PolarPlay。"
             }
             Rectangle {
                 x: 0; y: 260; width: parent.width; height: 156; radius: 24; color: surface
-                Text { x: 26; y: 20; font.pixelSize: 26; color: "white"; text: "仪表盘视图 (DIM)" }
-                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "长按播放/暂停键 2 秒切换" }
+                Text { x: 26; y: 20; font.pixelSize: 26; color: "white"; text: "仪表盘视图" }
+                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "长按播放键 2 秒切换" }
                 Row {
                     x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
                     Repeater {
-                        model: ["自动", "仅地图", "地图+音乐", "音乐"]
+                        model: ["自动", "仅地图", "地图+音乐", "纯音乐"]
                         delegate: Rectangle {
                             width: (parent.width-36)/4; height: 60; radius: 16
-                            color: dimMode===index ? accent : "#323238"
-                            Text { anchors.centerIn: parent; font.pixelSize: 21; font.bold: dimMode===index; color: "white"; text: modelData }
+                            color: dimMode===index ? "#2d2a20" : "#27272c"
+                            border.color: dimMode===index ? accent : "transparent"
+                            border.width: dimMode===index ? 2 : 0
+                            Text { anchors.centerIn: parent; font.pixelSize: 21; font.bold: dimMode===index; color: dimMode===index ? accent : "white"; text: modelData }
                             MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
                         }
                     }
@@ -334,7 +342,7 @@ Item {
             Text {
                 x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 40; width: parent.width-44
                 wrapMode: Text.WordWrap; font.pixelSize: 20; color: secondary
-                text: "张朵泰 "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
+                text: "PolarPlay · Sensus Edition "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
             }
         }
         // ---- the test: how far it has come, and the reports
@@ -419,7 +427,7 @@ Item {
         Rectangle {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing && big; z: 1; color: "black"
-            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 CarPlay…" }
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 PolarPlay…" }
             // As Qt 5.1 has it. It says nothing of a finger that leaves while there are more than maximumTouchPoints,
             // so all of them are let in and the third is left out here.
             MultiPointTouchArea {
