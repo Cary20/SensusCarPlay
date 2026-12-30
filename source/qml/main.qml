@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.11-dim10"
+    property string version: "1.0.16-dim11"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -52,9 +52,9 @@ Item {
     property int libraryCount: 0
     property int libraryKept: 0
     property int libraryCopying: 0
-    property string libraryGuide: libraries===1 ? (libraryCopying ? "Copying to the USB stick" : "Reading the screen programs")+(libraryCount ? ": "+libraryDone+" of "+libraryCount : "")+". Keep the stick in and this screen open." :
+    property string libraryGuide: libraries===1 ? (libraryCopying ? "Copying to the USB stick" : "Reading the radio programs")+(libraryCount ? ": "+libraryDone+" of "+libraryCount : "")+". Keep the stick in and this screen open." :
         libraries===2 ? "Saved "+libraryKept+" of "+libraryCount+" files. You can remove the USB stick." :
-        libraries===3 ? "No USB stick found. Plug one in and tap again." : "The screen programs could not be copied. The report on the USB stick says why."
+        libraries===3 ? "No USB stick found. Plug one in and tap again." : "The radio programs could not be copied. The report on the USB stick says why."
     // CarPlay without a cable: 1 it works, 2 it is over, 3 it broke off. How far it came over Bluetooth;
     // the car's hotspot: 1 ready, 2 not told, 3 it does not go on; knocks: 1 our answer is lost, 2 the phone got through;
     // far: 1 a guest of the hotspot answers the radio, 2 the iPhone was found there, 4 it agreed to connect
@@ -420,20 +420,32 @@ Item {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing && big; z: 1; color: "black"
             Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "Waiting for CarPlay…" }
-            MouseArea {
-                id: finger
-                anchors.fill: parent; enabled: !!full; preventStealing: true
-                // One number: x, y, 1 the finger is down, 2 it moves
-                function tell(m,bits) {
-                    var x=Math.max(0,Math.min(747,Math.floor(m.x*748/width))), y=Math.max(0,Math.min(855,Math.floor(m.y*856/height)));
-                    root.probe(0x1000000+x+y*1024+bits*0x100000);
+            // As Qt 5.1 has it. It says nothing of a finger that leaves while there are more than maximumTouchPoints,
+            // so all of them are let in and the third is left out here.
+            MultiPointTouchArea {
+                id: finger; objectName: "fingers"
+                anchors.fill: parent; enabled: !!full
+                minimumTouchPoints: 1; maximumTouchPoints: 10
+                property var slots: ({})                 // which of the two a touch is
+                // One number for one finger: x, y, 1 down and 3 moves, and which of the two it is.
+                function tell(points,bits) {
+                    for(var i=0;i<points.length;i++) {
+                        var p=points[i], id=p.pointId;
+                        if(slots[id]===undefined) {
+                            var used=0;
+                            for(var k in slots) used|=1<<slots[k];
+                            if(!bits || used===3) continue;
+                            slots[id]=used&1;
+                        }
+                        var x=Math.max(0,Math.min(747,Math.floor(p.x*748/width))), y=Math.max(0,Math.min(855,Math.floor(p.y*856/height)));
+                        root.probe(0x1000000+x+y*1024+bits*0x100000+slots[id]*0x800000);
+                        if(!bits) delete slots[id];
+                    }
                 }
-                property int lastX: 0
-                property int lastY: 0
-                onPressed: { lastX=mouse.x; lastY=mouse.y; tell(mouse,1) }
-                onPositionChanged: { lastX=mouse.x; lastY=mouse.y; tell(mouse,3) }
-                onReleased: tell(mouse,0)
-                onCanceled: tell({x:lastX,y:lastY},0)
+                onPressed: tell(touchPoints,1)
+                onUpdated: tell(touchPoints,3)
+                onReleased: tell(touchPoints,0)
+                onCanceled: tell(touchPoints,0)
             }
         }
         // A touch anywhere in the tile opens the whole screen, nothing else.

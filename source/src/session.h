@@ -10,6 +10,7 @@
 #include "shared.h"
 #include "copy.h"
 #include "flow.h"
+#include "icon.h"
 namespace session {
 using sock::S; using sock::None; using sock::Address;
 using plist::Big; using plist::Ref; using plist::Node;
@@ -279,10 +280,15 @@ static unsigned info() {
     display(a,false); display(a,true);
     a=w.set(r,"hidDevices",w.array());
     device(a,"2a2a2a2a","Touchscreen",Touch,sizeof Touch); device(a,"2a2a2a2c","Media",Media,sizeof Media);
+    // The car's icon among the apps on the phone's screen. A touch on it comes as "requestUI" (home.h)
+    w.set(r,"oemIconVisible",w.truth(true)); w.set(r,"oemIconLabel",Name);
+    a=w.add(w.set(r,"oemIcons",w.array()),w.dict());
+    w.set(a,"imageData",w.data(CarIcon,sizeof CarIcon)); w.set(a,"widthPixels",120u); w.set(a,"heightPixels",120u); w.set(a,"prerendered",w.truth(true));
     return w.finish(r,message,sizeof message);
 }
 // ---- the lines
 static volatile unsigned letGo;                           // the phone has said disableBluetooth
+static volatile unsigned carWanted;                       // the car's icon on the phone's screen was touched
 struct Request { const char *method,*path; unsigned methodSize,pathSize,cseq,cseqSize,type; const char *cseqText; const u8 *body; unsigned size; };
 static bool begins(const char *s,unsigned n,const char *with) { const unsigned k=plist::length(with); return n>=k && !memcmp(s,with,k); }
 static bool ends(const char *s,unsigned n,const char *with) { const unsigned k=plist::length(with); return n>=k && !memcmp(s+n-k,with,k); }
@@ -364,10 +370,17 @@ static bool hid(const char *id,const u8 *report,unsigned size) {
     t.add("POST /command RTSP/1.0\r\nContent-Type: "); t.add(ListType); t.add("\r\nContent-Length: "); t.add(n); t.add("\r\nCSeq: "); t.add(++events.cseq); t.add("\r\n\r\n");
     return n && send(events.line,events.c,t,message,n);
 }
-// The finger, as the first device in info() describes it: two fingers of six bytes, one is used
+// The fingers, as the two devices in info() describe them: six bytes each, index then tip then x and y.
+// One event carries one finger (shared.h): x | y<<10 | down<<20 | id<<23. Both are held, so the phone
+// always hears the whole screen, which lets it zoom and turn the map with two of them.
+static struct { unsigned x,y; bool down; } contact[2];
+static bool twoLogged;
 static bool finger(unsigned v) {
-    const unsigned x=v&1023,y=v>>10&1023;
-    const u8 report[12]={0,(u8)(v>>20&1),(u8)x,(u8)(x>>8),(u8)y,(u8)(y>>8),1};
+    const unsigned id=v>>23&1;
+    contact[id].x=v&1023; contact[id].y=v>>10&1023; contact[id].down=(v>>20&1)!=0;
+    if(contact[1].down && !twoLogged) { twoLogged=true; ihu_log(L"[events] two fingers go to the phone"); }
+    const u8 report[12]={0,(u8)(contact[0].down?1:0),(u8)contact[0].x,(u8)(contact[0].x>>8),(u8)contact[0].y,(u8)(contact[0].y>>8),
+        1,(u8)(contact[1].down?1:0),(u8)contact[1].x,(u8)(contact[1].x>>8),(u8)contact[1].y,(u8)(contact[1].y>>8)};
     return hid("2a2a2a2a",report,sizeof report);
 }
 // Whose the sound is, told in the words of the radio's own CarPlay. When another source gets the car's sound, it is
@@ -422,8 +435,8 @@ static void fingers() {
     if(to-fingersDone>64) fingersDone=to-64;
     while(fingersDone!=to) {
         const unsigned v=shared::area->finger[fingersDone++%64];
-        // Of a row of moves only the last one counts.
-        if(fingersDone!=to && (v>>20&3)==3 && (shared::area->finger[fingersDone%64]>>20&3)==3) continue;
+        // Of a row of moves of the same finger only the last one counts.
+        if(fingersDone!=to && (v>>20&3)==3) { const unsigned next=shared::area->finger[fingersDone%64]; if((next>>20&3)==3 && (next>>23&1)==(v>>23&1)) continue; }
         finger(v);
     }
 }
@@ -514,6 +527,7 @@ static void endSession() {
     for(Sounds &s:sounds) s.end();
     status->soundKind=0;
     clock_.phone=Address{}; mapAsked=mapTries=0;
+    contact[0]={}; contact[1]={}; twoLogged=false;        // a finger that was down when the phone went would be down for the next one
 }
 void Line::end() { if(owner==this) { endSession(); ++status->ended; } sock::close(line); line=None; n=pn=0; c.on=false; good=false; verify.open=setup.open=false; }
 static void idText(const plist::Reader &p,Ref r,char out[24]) {
@@ -679,6 +693,12 @@ bool Line::handle(const Request &r) {
         if(plist::length(t)==12 && !memcmp(t,"modesChanged",12)) {                  // whose is what now: 1 the phone's, 2 ours
             const Ref all=p.get(p.get(p.root(),"params"),"resources");
             for(unsigned i=0;i<p.items(all) && i<4;i++) { const Ref o=p.item(all,i); ihu_log(L"[control]   of the %s: %u, for good %u",p.small(p.get(o,"resourceID"))==2 ? L"sound" : L"screen",p.small(p.get(o,"entity")),p.small(p.get(o,"permanentEntity"))); }
+        }
+        if(plist::length(t)==9 && !memcmp(t,"requestUI",9)) {                      // home.h
+            char url[16]={}; p.text(p.get(p.get(p.root(),"params"),"url"),url,sizeof url);
+            const bool video=begins(url,plist::length(url),"videoplayback");
+            ihu_log(L"[control]   for %s",video ? L"a video" : url[0] ? L"an address of the car's" : L"the car's screens");
+            if(!video) carWanted=1;
         }
         if(plist::length(t)==16 && !memcmp(t,"disableBluetooth",16)) {               // release.h
             letGo=1;
