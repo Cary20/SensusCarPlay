@@ -2,7 +2,7 @@
 // When the car is asked for the whole screen. It may lose such a request while it is busy (seen in the car: at times only
 // the second one worked), so it is asked again until it is done. Not after Home, or nobody could leave the app.
 struct FullScreen {
-    enum : unsigned { Opened=8, Touched=5, First=500, Again=2000, Longest=6000, Fresh=8000 };
+    enum : unsigned { Opened=8, Touched=5, First=150, Again=500, Longest=1000, Fresh=8000 };
     unsigned left=0,at=0,asked=0,moveAt=0; bool moving=false;
     // The app has come up in its tile
     void opened(unsigned now) { left=Opened; at=now+First; asked=0; }

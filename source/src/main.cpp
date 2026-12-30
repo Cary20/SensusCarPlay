@@ -349,7 +349,7 @@ protected:
     if (last.state == TILE && whole.ask(GetTickCount())) askFull();
     if (settle > 0) {                                    /* the unit may settle the place a little after its signal */
       settle--;
-      if (settle % 12 == 0 && sysui) look();
+      if (settle % 4 == 0 && sysui) look();
       if (shown && !frames && ++blank % 100 == 0) {      /* shown for two seconds, nothing drawn: show it again */
         ihu_log(L"[host] nothing drawn yet, showing the window again");
         view->as<QWindow>()->hide();

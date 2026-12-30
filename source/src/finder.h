@@ -146,8 +146,8 @@ static void announce() {
 }
 // The phone says yes and does not come? Then: 1. is asked to go to the car's own receiver, whose
 // door is shut: it shows whether the phone tries at all. 2. we answer to the number of that receiver.
-enum : unsigned { Second=40000, Third=65000 };
-static unsigned part;
+enum : unsigned { Second=6000, Third=12000 };
+static unsigned part,preferredPart=0;
 static DWORD run(void*) {
     if(!load()) { status->problem=4; return 0; }
     int e;
@@ -170,7 +170,7 @@ static DWORD run(void*) {
         sock::S list[Refs]; unsigned char ready[Refs];
         for(int i=0;i<Refs;i++) list[i]=ref[i] ? (sock::S)api.socket(ref[i]) : sock::None;
         if(sock::wait(list,Refs,ready,100)>0) for(int i=0;i<Refs;i++) if(ready[i] && ref[i] && (e=api.process(ref[i]))) { ihu_log(L"[bonjour] line %d ends: %d",i,e); drop(i); }
-        if(stage==0) { drop(2); drop(3); tries=0; asked=0; memset(&phone,0,sizeof phone); }
+        if(stage==0) { drop(2); drop(3); tries=0; asked=0; since=0; part=preferredPart; memset(&phone,0,sizeof phone); }
         if(stage==1) { drop(2); drop(3); stage=2; if((e=api.resolve(&ref[2],0,card,name,kind,domain,(void*)onPort,0))) { ref[2]=0; ihu_log(L"[bonjour] port: %d",e); stage=1; Sleep(500); } }
         if(stage==3) {
             stage=4;
@@ -193,15 +193,15 @@ static DWORD run(void*) {
                 memcpy(pairing::me.mac,factory,6);        // in memory only
                 session::makeMac();
                 announce();
-                Sleep(1000);
+                Sleep(300);
             }
         }
         // A phone that has been here and left is asked again after a while.
-        if(joined) { tries=1; pause=3000; asked=GetTickCount(); }
+        if(joined) { preferredPart=part ? 2 : 0; tries=1; pause=2500; asked=GetTickCount(); }
         if(stage==5 && !joined && tries<40 && (!tries || GetTickCount()-asked>pause)) {
             ++tries;
             const bool yes=ask(part ? factory : pairing::me.mac);
-            pause=yes ? 8000 : 1500;
+            pause=yes ? 2500 : 1000;
             asked=GetTickCount();
             if(yes && !since) since=asked|1;
         }
