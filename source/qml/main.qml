@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim11"
+    property string version: "1.0.16-dim12"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -81,26 +81,26 @@ Item {
     signal wantsFullScreen()
     signal probe(int what)
     property bool over: running>1
-    property string guide: running===4 ? "接收器没能启动起来呀" :
-        running===3 ? "接收器半路开溜了，去设置→诊断导日志看看吧" :
-        running===2 ? (problem ? "接收器启动失败" : live ? "已经断开啦" : joined ? "手机刚进门就断了" : phone ? "找到臭手机了但没连上" : "车机没看见你的手机")+(exported===1 ? "，报告已存 U 盘" : "，可去设置→诊断导日志") :
-        running===1 ? (saving ? "正在保存诊断报告，先别拔 U 盘哦" : step<2 ? "正在唤醒接收器，先别急着插线～" :
-                       now ? (mainError ? "手机连上了但中控没画面，去设置→诊断导日志" : "臭手机已成功接管！") :
-                       live ? "臭手机拔线了，重新插好或者点断开吧" :
-                       joined ? "正在跟手机对暗号，解锁手机点允许 CarPlay～" :
-                       phone ? "正在呼唤你的手机，快解锁点允许！" :
-                               "快解锁你的臭手机，把数据线插进白框 USB 口！") :
-        "先拔掉你的数据线，点一下「召唤 CarPlay」再插回去～"
+    property string guide: running===4 ? "接收器未能启动" :
+        running===3 ? "接收器异常退出，请在设置→诊断中导出日志" :
+        running===2 ? (problem ? "接收器启动失败" : live ? "连接已断开" : joined ? "握手中断" : phone ? "已检测到 iPhone 但未连接" : "未检测到 iPhone")+(exported===1 ? "，日志已存至 U 盘" : "，可在设置→诊断导出日志") :
+        running===1 ? (saving ? "正在保存诊断日志，请勿拔出 U 盘" : step<2 ? "正在初始化，请稍候…" :
+                       now ? (mainError ? "已连接但无画面，请在设置→诊断导出日志" : "CarPlay 已连接") :
+                       live ? "连接已断开，请重新插拔数据线" :
+                       joined ? "正在配对，请在手机上解锁并允许 CarPlay" :
+                       phone ? "已识别手机，请解锁并允许 CarPlay" :
+                               "请解锁 iPhone 并插入白框 USB 接口") :
+        "请先拔掉数据线，点击「连接 CarPlay」后再插入"
     // 0 waiting, 1 good, 2 bad
-    function none(text) { return over ? text : "等一等" }
-    function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("还没到这一步"), good ? 1 : bad ? 2 : 0] }
+    function none(text) { return over ? text : "等待中" }
+    function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("未执行"), good ? 1 : bad ? 2 : 0] }
     property var rows: [
         row("车机防火墙", wall===1, wall, "已放行", "错误 "+(wall&65535)),
         row("接收器状态", shownToPhone===1, shownToPhone || problem, "已广播", "错误 "+(problem || (shownToPhone&65535))),
-        row("手机响应", asked>=200 && asked<300, asked, "已应答", asked===1 ? "没理我" : "被拒: "+asked),
-        row("数据握手", joined, false, "已连上", ""),
-        row("加密配对", verified===1, verified===2 || paired===2, "通过", "被拒"),
-        row("苹果芯片鉴权", chip>0 && chip<65536, chip>=65536, "已签名", "芯片没签"),
+        row("手机响应", asked>=200 && asked<300, asked, "已应答", asked===1 ? "无响应" : "被拒绝: "+asked),
+        row("数据握手", joined, false, "已连接", ""),
+        row("加密配对", verified===1, verified===2 || paired===2, "已通过", "被拒绝"),
+        row("苹果芯片鉴权", chip>0 && chip<65536, chip>=65536, "已签名", "未签名"),
         row("音频流", sounded, false, soundKind===1 ? "音乐" : soundKind===2 ? "语音" : "已收到", ""),
         row("中控全屏画面", mainPictures && !mainError, mainError, mainWidth+" × "+mainHeight+"   •   "+mainPictures, "错误 "+mainError),
         row("仪表盘地图", mapDrawn && !mapDecoder && !mapDisplay, mapDecoder || mapDisplay, "已投屏   •   "+mapDrawn, mapDisplay ? "显示错误 "+mapDisplay : "解码错误 "+(mapDecoder&65535))
@@ -122,13 +122,13 @@ Item {
     property bool failed: running===3 || running===4 || (running===2 && !live) ||
                           !!mainError || blue===3 || libraries>=3
     property string headline: libraries && running!==1 && blue!==1 ?
-                                  ["", "正在保存", "保存好了", "需要插 U 盘", "保存失败"][libraries] :
+                                  ["", "正在导出", "导出完成", "请插入 U 盘", "导出失败"][libraries] :
                               blue ? (blue===1 ? "无线测试中" : "测试结束") :
-                              running===1 ? (saving ? "正在保存" : step<2 ? "正在热身" :
-                                  now ? (mainError ? "画面异常" : "已连上啦！") :
-                                  live ? "已断开" : joined || phone ? "正在牵手…" : "快插数据线！") :
-                              failed ? "没连上呀" : running ? "已断开" : "快来连你的臭手机"
-    property string actionText: running===1 ? "断开歇会" : running ? "重新召唤" : "召唤 CarPlay"
+                              running===1 ? (saving ? "正在保存" : step<2 ? "初始化中…" :
+                                  now ? (mainError ? "画面异常" : "已连接") :
+                                  live ? "已断开" : joined || phone ? "正在连接…" : "请插入数据线") :
+                              failed ? "连接失败" : running ? "已断开" : "请连接 iPhone"
+    property string actionText: running===1 ? "断开连接" : running ? "重新连接" : "连接 CarPlay"
     property bool canConnect: libraries!==1 && blue!==1 && (running!==1 || step>1)
 
     // The radio owns this part of the tile. All controls stay below it.
@@ -270,8 +270,8 @@ Item {
                 }
                 Text {
                     font.pixelSize: 22; color: secondary
-                    text: (blue===1 ? "无线" : "数据线") + (now ? " 已连上啦" : running===1 || blue===1 ? " 握手中…" : " 摸鱼待命中～") +
-                          (autoStart ? "   •   随车自启已开" : "")
+                    text: (blue===1 ? "无线" : "有线") + (now ? " · 已连接" : running===1 || blue===1 ? " · 连接中…" : " · 待命") +
+                          (autoStart ? "   •   随车自启" : "")
                 }
             }
         }
@@ -399,7 +399,7 @@ Item {
                             anchors.centerIn: parent; font.pixelSize: 20
                             color: !tap.enabled ? "#85858f" : index===2 ? (sure ? "white" : "#ff716c") :
                                    (!index && running===1) || (index===3 && blue===1) ? "#ff716c" : accent
-                            text: index===3 ? (blue===1 ? "Stop test" : "Wireless test") : index===2 ? (sure ? "Delete?" : ["Clear data","Data deleted","Incomplete"][wiped]) : index ? ["Save to USB","Saved","No drive","Save failed"][exported] : actionText
+                            text: index===3 ? (blue===1 ? "停止测试" : "无线测试") : index===2 ? (sure ? "确认清除?" : ["清除数据","已清除","未完成"][wiped]) : index ? ["导出日志","已保存","无 U 盘","保存失败"][exported] : actionText
                         }
                         MouseArea { id: tap; anchors.fill: parent;
                             enabled: libraries!==1 && (index===3 ? running!==1 || blue===1 : blue!==1 && (index===2 ? running!==1 : index ? over || blue>1 : canConnect))
@@ -419,7 +419,7 @@ Item {
         Rectangle {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing && big; z: 1; color: "black"
-            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "Waiting for CarPlay…" }
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 CarPlay…" }
             // As Qt 5.1 has it. It says nothing of a finger that leaves while there are more than maximumTouchPoints,
             // so all of them are let in and the third is left out here.
             MultiPointTouchArea {
