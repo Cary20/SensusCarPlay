@@ -234,7 +234,7 @@ static void askBack() { ihu_log(L"[lent] the radio has given the sound to source
 // Music on the output for media, as the radio's own CarPlay plays it: DiPOAdapter.dll takes "Compress Audio Output" for music and "RG Output",
 // the one for directions, for short sounds only. The radio is asked for nothing but CarPlay as its source (route.h).
 // old: the driver wants the way before 1.0.7. mediaBad: the output took nothing although CarPlay was the source
-enum : unsigned { SourceMost=2000 };
+enum : unsigned { SourceMost=4000 };
 static volatile bool old;
 static bool mediaBad;
 static bool carPlays() { return (area->source&255)==0x5d; }
@@ -268,10 +268,10 @@ static bool playLent() {
 next:
     for(;k<3;k++) {
         e=wOpen(&out,d,&tries[k],0,0,0);
-        for(int n=0;e==4 && (s.call || media) && n<10 && turnSeen==turn && s.on;n++) { Sleep(100); e=wOpen(&out,d,&tries[k],0,0,0); look(); }      // 4: another still has it; the radio's own CarPlay waits for it, too
+        for(int n=0;e==4 && (s.call || media) && n<20 && turnSeen==turn && s.on;n++) { Sleep(100); e=wOpen(&out,d,&tries[k],0,0,0); look(); }      // 4: another still has it; the radio's own CarPlay waits for it, too
         ihu_log(L"[lent] output %d at %u Hz, %u channels: %d (0 is good)",(int)d,tries[k].rate,tries[k].channels,e); if(!e) break;
     }
-    if(e) { if(second!=~0u && d!=second) { if(media) { media=false; mediaBad=true; if(!lent::start(kind)) return false; } d=second; k=0; goto next; } lent::stop(); return false; }
+    if(e) { if(second!=~0u && d!=second) { if(media) { media=false; if(!lent::start(kind)) return false; } d=second; k=0; goto next; } lent::stop(); return false; }
     c=tries[k].channels; rate=tries[k].rate;
     part=s.call ? rate/100 : (unsigned)Frames;            // short ones for a call: nobody likes to be answered late
     good=true; stuck=false; written=0;
@@ -317,7 +317,7 @@ next:
     wClose(out); part=Frames;
     // This output takes nothing: the other one, while the radio still holds back.
     if(stuck && second!=~0u && d!=second && turnSeen==turn && s.on) {
-        if(media) { media=false; mediaBad=true; if(!lent::start(kind)) return false; }
+        if(media) { media=false; if(!lent::start(kind)) return false; }
         d=second; k=0; out=0; ihu_log(L"[lent] the other output is tried"); goto next;
     }
     lent::stop();
