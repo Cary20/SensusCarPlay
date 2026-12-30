@@ -450,6 +450,7 @@ static void askMap() {
     ihu_log(L"[events] asked for the driver display: %u %u",shown,key);
     mapAsked=GetTickCount(); ++mapTries;
 }
+static bool iapProbed=false;
 static void onEvents() {
     const int got=sock::receive(events.line,events.box+events.n,sizeof events.box-events.n);
     if(got<=0) { ihu_log(L"[events] closed by the phone"); endEvents(); return; }
@@ -458,7 +459,28 @@ static void onEvents() {
     Request r; unsigned taken; int e;
     while((e=parse(events.plain,events.pn,r,taken))==1) {
         if(begins(r.method,r.methodSize,"RTSP/") || begins(r.method,r.methodSize,"HTTP/")) { if(!begins(r.path,r.pathSize,"200")) ihu_log(L"[events] the phone refuses a command: %u%u%u",r.pathSize>2?r.path[0]-'0':0,r.pathSize>2?r.path[1]-'0':0,r.pathSize>2?r.path[2]-'0':0); }
-        else answer(events.line,events.c,r,200,0,0,0);
+        else {
+            wchar_t wm[24]={},wp[24]={},wt[40]={};
+            for(unsigned i=0;i<r.methodSize && i<23;i++) wm[i]=r.method[i]>32&&r.method[i]<127?(wchar_t)r.method[i]:L'?';
+            for(unsigned i=0;i<r.pathSize && i<23;i++) wp[i]=r.path[i]>32&&r.path[i]<127?(wchar_t)r.path[i]:L'?';
+            static plist::Reader ep;
+            if(r.size && ep.open(r.body,r.size)) {
+                char t[40]={}; ep.text(ep.get(ep.root(),"type"),t,sizeof t);
+                for(unsigned i=0;t[i] && i<39;i++) wt[i]=t[i]>32&&t[i]<127?(wchar_t)t[i]:L'?';
+                const u8 *db=0; unsigned ds=0;
+                if(ep.bytes(ep.get(ep.get(ep.root(),"params"),"data"),db,ds)) {
+                    wchar_t hex[96]={}; int o=0;
+                    for(unsigned i=0;i<ds && i<24 && o<90;i++) {
+                        hex[o++]=L"0123456789abcdef"[db[i]>>4];
+                        hex[o++]=L"0123456789abcdef"[db[i]&15];
+                        hex[o++]=L' ';
+                    }
+                    hex[o]=0;
+                    ihu_log(L"[events] req %s %s type=%s data(%u): %s",wm,wp,wt,ds,hex);
+                } else ihu_log(L"[events] req %s %s type=%s (%uB)",wm,wp,wt,r.size);
+            } else ihu_log(L"[events] req %s %s (%uB)",wm,wp,r.size);
+            answer(events.line,events.c,r,200,0,0,0);
+        }
         memmove(events.plain,events.plain+taken,events.pn-taken); events.pn-=taken;
     }
     if(e<0) endEvents();
@@ -541,7 +563,7 @@ static void endSession() {
     if(owner) ihu_log(L"[session] ends: main %u pictures, map %u",status->main,status->map);
     owner=0;
     status->now=0;
-    screen[0].end(); screen[1].end(); endEvents(); endIap();
+    screen[0].end(); screen[1].end(); endEvents(); endIap(); iapProbed=false;
     for(Sounds &s:sounds) s.end();
     status->soundKind=0;
     clock_.phone=Address{}; mapAsked=mapTries=0;
@@ -769,6 +791,12 @@ static void step(unsigned ms) {
     if(clock_.phone.b[0] && t-clock_.last>=1000) askTime();
     if(events.line!=None && status->now && screen[0].wanted && !screen[1].count && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
     if(events.line!=None && status->now) {
+        if(!iapProbed) {
+            iapProbed=true;
+            static const u8 detect[6]={0xff,0x55,0x02,0x00,0xee,0x10};
+            w.clear(); Node *p=w.dict(); w.set(p,"data",w.data(detect,sizeof detect));
+            ihu_log(L"[iap] sent DETECT via events: %u",command("iAPSendMessage",p));
+        }
         fingers(); buttons();
         owner_();
         sounds[0].speak(door[Sound]);

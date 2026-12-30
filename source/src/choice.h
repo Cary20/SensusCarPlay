@@ -68,6 +68,64 @@ static unsigned table(unsigned manager) {
     if(logged>0) probedTables=true;
     return found;
 }
+static volatile bool mediaDumpWanted=false;
+static unsigned mediaDumped=0;
+static unsigned findTable(unsigned manager,const char *target) {
+    unsigned cell=0;
+    if(!word(manager+4,cell)) return 0;
+    for(int i=0;i<1000 && cell;i++) {
+        unsigned c[3],e[2];
+        if(!fourth::get(cell,c,12) || !fourth::get(c[2],e,8)) break;
+        if(same(e[0],target)) return e[1];
+        cell=c[1];
+    }
+    return 0;
+}
+static unsigned place(const unsigned *kinds,unsigned which,unsigned &kind);
+static void dumpOneTable(unsigned m,unsigned strings[3],unsigned unit,const char *tname) {
+    const unsigned db=findTable(m,tname);
+    if(!db) return;
+    unsigned t[17];
+    if(!fourth::get(db,t,sizeof t) || t[0]!=Kind) return;
+    const unsigned cols=t[0x14/4],lines=t[0x18/4],size=t[0x34/4],data=t[0xc/4],head=t[0x3c/4];
+    wchar_t wtn[48]={}; for(int i=0;tname[i] && i<47;i++) wtn[i]=(wchar_t)(unsigned char)tname[i];
+    ihu_log(L"[media-db] %s: cols=%u lines=%u size=%u valid=%u",wtn,cols,lines,size,t[0x38/4]&255);
+    if(!cols || cols>Columns || !lines || !size || size>512 || !data) return;
+    static unsigned plan[Columns/8+Columns];
+    const unsigned kinds=(cols-1)/8+1,names=unit==1 ? cols : (cols+1)/2;
+    if(!fourth::get(head+12,plan,(kinds+names)*4)) return;
+    for(unsigned i=0;i<cols && i<16;i++) {
+        const unsigned id=unit==1 ? plan[kinds+i] : plan[kinds+i/2]>>(i&1 ? 0 : 16)&0xffff;
+        unsigned v[8]={}; char cnm[32]={};
+        const unsigned ptr=strings[1]+unit*id;
+        if(fourth::get(ptr&~3u,v,sizeof v)) {
+            const char *p=(const char*)v+(ptr&3u);
+            for(int k=0;k<31 && p[k]>=32 && p[k]<127;k++) cnm[k]=p[k];
+        }
+        wchar_t wcn[32]={}; for(int k=0;cnm[k];k++) wcn[k]=(wchar_t)(unsigned char)cnm[k];
+        unsigned kind=0; const unsigned off=place(plan,i,kind);
+        unsigned row0[128]={};
+        fourth::get(data,row0,size<sizeof row0 ? size : sizeof row0);
+        const unsigned val=off+4<=size ? row0[off/4] : 0;
+        ihu_log(L"[media-db]   col[%u] %s kind=%u off=%u row0=0x%x",i,wcn,kind,off,val);
+        if(kind==1 && val>=0x10000) {
+            unsigned sv[16]={};
+            if(fourth::get(val&~3u,sv,sizeof sv)) {
+                const wchar_t *ws=(const wchar_t*)((const char*)sv+(val&3u));
+                wchar_t out[28]={};
+                for(int k=0;k<27 && ws[k]>=32 && ws[k]<0xfffe;k++) out[k]=ws[k];
+                if(out[0]) ihu_log(L"[media-db]     wstr=%s",out);
+            }
+        }
+    }
+}
+static void dumpMediaTables() {
+    unsigned m=0,strings[3],unit=0;
+    if(!fourth::hmi && !fourth::find()) return;
+    if(!word(Manager,m) || !m || !fourth::get(m+0x3c,strings,8) || !strings[0] || !word(m+0x54,unit) || unit>16) return;
+    dumpOneTable(m,strings,unit,"DIMChart_NotiNextSongDB");
+    dumpOneTable(m,strings,unit,"DIMChart_SoundAreaDB");
+}
 // Where a column stands in a line. kinds: four bits for each, the first one the highest. Small ones share a word, the first in its upper part
 static unsigned place(const unsigned *kinds,unsigned which,unsigned &kind) {
     unsigned off=0,before=99,run=0;
@@ -112,6 +170,7 @@ static void keep(bool here) {
     const unsigned t=GetTickCount();
     // The end is not put off
     if((here || !ours) && lookAt && (int)(t-lookAt)<(int)(at ? (unsigned)Often : (unsigned)Look)) return;
+    if(mediaDumpWanted && mediaDumped<6 && !fourth::never && quiet::readOf) { mediaDumpWanted=false; ++mediaDumped; dumpMediaTables(); }
     if((!here && !ours && made) || fourth::never || !quiet::readOf || !quiet::writeOf) return;
     lookAt=t|1;
     note();
@@ -187,6 +246,7 @@ static void listen(bool count) {
             if(hasW(evtS,L"Media") || hasW(evtS,L"Dim") || hasW(evtS,L"Track") || hasW(evtS,L"Title") || hasW(evtS,L"Artist") || hasW(evtS,L"Album") || hasW(evtS,L"Info") || hasW(evtS,L"Sound") || hasW(evtS,L"IPod") || hasW(fromS,L"BT") || hasW(fromS,L"Media")) {
                 ++evLogged;
                 ihu_log(L"[probe] ev %s.%s k=%u v=%u t=%s",fromS,evtS,kind,val,txtS);
+                if(hasW(evtS,L"DimMediaInfoUpdate")) mediaDumpWanted=true;
             }
         }
     }

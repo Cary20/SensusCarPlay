@@ -70,6 +70,7 @@ public:
         to[i]=0;
         return true;
     }
+    bool bytes(Ref r,const Byte *&p,unsigned &n) const { unsigned at; if(!body(r,4,n,at)) return false; p=d+at; return true; }
 };
 struct Node { Byte kind; Big value; const void *data; unsigned size; Node *child,*last,*next; const char *key; };
 class Writer {
