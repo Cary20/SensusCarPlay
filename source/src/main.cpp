@@ -422,7 +422,7 @@ private:
     Layout l = (ui->*ivi_layout)();
     int now = l.state == COLLAPSED ? 1 : 2;
     if (described != now) { described = now; describe(now == 1); }
-    if (whole.moving && l.state != TILE && l.state != FULL) return;
+    if (whole.moving && l.state != TILE && l.state != FULL && l.state != COLLAPSED && l.state != 7) return;
     put(l);
   }
 
@@ -451,7 +451,7 @@ private:
     }
     if (visible == shown) return;
     shown = visible;
-    if (shown && l.state == TILE) whole.opened(GetTickCount()); else whole.there();
+    if (shown && l.state == TILE) { whole.opened(GetTickCount()); if (whole.ask(GetTickCount())) askFull(); } else whole.there();
     set("activePane", shown);
     ihu_log(shown ? L"[host] shown" : L"[host] hidden");
     if (!shown) { view->as<QWindow>()->hide(); return; }
