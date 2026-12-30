@@ -339,8 +339,23 @@ Item {
                     }
                 }
             }
+            Rectangle {
+                objectName: "exportLogsGeneral"
+                x: 0; y: 440; width: parent.width; height: 80; radius: 24; color: exportGenTap.pressed ? "#2c2d33" : surface
+                Text {
+                    x: 26; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 25; color: "white"
+                    text: "诊断日志"
+                }
+                Text {
+                    anchors.right: parent.right; anchors.rightMargin: 26; anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 23; font.bold: true
+                    color: exported===1 ? positive : exported>1 ? warning : accent
+                    text: ["导出到 U 盘", "已保存", "无 U 盘", "保存失败"][exported]
+                }
+                MouseArea { id: exportGenTap; anchors.fill: parent; enabled: libraries!==1; onClicked: root.probe(2) }
+            }
             Text {
-                x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 40; width: parent.width-44
+                x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 24; width: parent.width-44
                 wrapMode: Text.WordWrap; font.pixelSize: 20; color: secondary
                 text: "PolarPlay · Sensus Edition "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
             }
@@ -410,7 +425,7 @@ Item {
                             text: index===3 ? (blue===1 ? "停止测试" : "无线测试") : index===2 ? (sure ? "确认清除?" : ["清除数据","已清除","未完成"][wiped]) : index ? ["导出日志","已保存","无 U 盘","保存失败"][exported] : actionText
                         }
                         MouseArea { id: tap; anchors.fill: parent;
-                            enabled: libraries!==1 && (index===3 ? running!==1 || blue===1 : blue!==1 && (index===2 ? running!==1 : index ? over || blue>1 : canConnect))
+                            enabled: libraries!==1 && (index===3 ? running!==1 || blue===1 : blue!==1 && (index===2 ? running!==1 : index===1 ? true : canConnect))
                             onClicked: {
                                 if(index!==1) libraries=0;
                                 if(index===3) root.probe(5);
