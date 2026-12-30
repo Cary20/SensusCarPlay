@@ -48,7 +48,7 @@ static void find() {
             wchar_t svc[64]; int k=0;
             for(;k<63 && w[k];k++) svc[k]=(wchar_t)w[k];
             svc[k]=0;
-            ihu_log(L"[probe] funcdb[%d]=%ls",i,svc);
+            ihu_log(L"[probe] funcdb[%d]=%s",i,svc);
         }
         if(w[0]=='D' && w[1]=='I' && w[2]=='P' && w[3]=='O' && !w[4]) found=i;
     }
@@ -68,7 +68,7 @@ static void switchDim() {
     if(!shared::area) return;
     const unsigned ov=shared::area->dimOverride;
     const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-    const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
+    const unsigned next=cur==0 ? 2 : cur==2 ? 1 : 0;
     shared::area->dimOverride=0x80u|next;
     ihu_log(L"[wheel] DIM mode double-tap switched to %u",next);
 }

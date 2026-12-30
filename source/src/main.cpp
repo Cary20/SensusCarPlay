@@ -68,7 +68,7 @@ static void describe(bool collapsed)
   wchar_t icon[300];
   void *s[3];
   wsprintfW(icon, L"%stile.png", g_dir);
-  new (&s[0]) QString(text(collapsed ? L"SensusCarPlay" : L""));
+  new (&s[0]) QString(text(collapsed ? L"PolarPlay" : L""));
   new (&s[1]) QString(text(L""));
   new (&s[2]) QString(text(collapsed ? icon : L""));
   ivi.describe(sysui, &s[0], &s[1], &s[2], 0, 0, 0, 0, 0);
@@ -80,7 +80,7 @@ alignas(8) static unsigned char work[projection::LiveInput::Room+projection::Que
 static projection::LiveInput input(work);
 static bool resumed=true;
 static bool never() { return false; }
-static bool mainPaused() { if(watching.get()) return false; resumed=true; return true; }
+static bool mainPaused() { if(watching.get() || (shared::area && shared::area->mirrorWanted && shared::area->status.now)) return false; resumed=true; return true; }
 static void mainWant() { shared::area->wantMain=1; }
 static const hw::Byte *mainPeek(hw::U &n,hw::U &w,hw::U &h,bool) {
   if(resumed) { resumed=false; input.attach(shared::area); mainWant(); }
@@ -134,7 +134,7 @@ public:
     if(!shared::area) return;
     const unsigned ov=shared::area->dimOverride;
     const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-    const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
+    const unsigned next=cur==0 ? 2 : cur==2 ? 1 : 0;
     shared::area->dimOverride=0x80u|next;
     ihu_log(L"[host] DIM mode double-tap switched to %u",next);
   }
@@ -227,10 +227,42 @@ public:
     set("blueStep",(int)b.step); set("blueError",(int)b.error); set("blue",blue);
   }
   // The picture of the middle screen: on the whole screen only. It is drawn over everything, also over the tile's button.
+  DWORD mirrorAt=0;
+  void pushMirror() {
+    const DWORD now=GetTickCount();
+    if((int)(now-mirrorAt)<80) return;
+    if(!shared::mirror || !shared::area || !shared::area->mirrorWanted) return;
+    const hw::U vw=hw::motion.vw, vh=hw::motion.vh;
+    if(vw<shared::Mirror::MW || vh<shared::Mirror::MH || !hw::motion.active.get()) return;
+    mirrorAt=now;
+    const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
+    const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
+    unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
+    for(unsigned y=0;y<mh;y++) {
+      const unsigned syy=(y*vh)/mh;
+      const unsigned char *row=sy+syy*vw;
+      unsigned char *dst=dy+y*mw;
+      for(unsigned x=0;x<mw;x++) dst[x]=row[(x*vw)/mw];
+    }
+    for(unsigned y=0;y<mh/2;y++) {
+      const unsigned syy=(y*(vh/2))/(mh/2);
+      const unsigned char *row=suv+syy*vw;
+      unsigned char *dst=duv+y*mw;
+      for(unsigned x=0;x<mw;x+=2) {
+        const unsigned sx=((x*vw)/mw)&~1u;
+        dst[x]=row[sx]; dst[x+1]=row[sx+1];
+      }
+    }
+    shared::mirror->w=mw; shared::mirror->h=mh;
+    __atomic_store_n(&shared::mirror->seq,shared::mirror->seq+1,__ATOMIC_RELEASE);
+  }
   void watch() {
     const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
-    if(on!=(watching.get()!=0)) { watching.put(on); hw::motion.takes.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
+    const bool wantDec=on || (shared::area && shared::area->mirrorWanted && shared::area->status.now && !hw::ended.get() && !hw::broken.get());
+    if(on!=(watching.get()!=0)) { watching.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
+    hw::motion.takes.put(wantDec);
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
+    if(wantDec && hw::motion.active.get()) { pushMirror(); if(!on && hw::motion.ready.get()) hw::motion.ready.put(0); }
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
     if(bad!=mainError) { mainError=bad; set("mainError",bad); }
   }
@@ -333,7 +365,7 @@ public:
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
     if(shared::open()) {
       unsigned dm=0;
-      if(boot::there(boot::in(g_base,L"dimmode"),&dm) && dm<=3) shared::area->dimMode=dm;
+      if(boot::there(boot::in(g_base,L"dimmode"),&dm) && dm<=2) shared::area->dimMode=dm;
       startDecoder(); voice::begin();
     }
     if(!boot::there(boot::in(g_base,L"autostart-init"))) {

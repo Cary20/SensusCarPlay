@@ -298,19 +298,31 @@ static void overlayMusicBar(unsigned char *dst,const unsigned char *src,bool pla
     }
 }
 
-static unsigned resolveDimMode(bool mapLive,bool musicOn) {
+static void drawMirrorView(unsigned char *buf) {
+    fillNV12(buf,0,0,W,H,0,128,128);
+    if(!shared::mirror) return;
+    const int mw=(int)shared::Mirror::MW, mh=(int)shared::Mirror::MH;
+    const int ox=(W-mw)/2, oy=Top;
+    const unsigned char *sy=shared::mirror->data;
+    for(int y=0;y<mh;y++) memcpy(buf+(oy+y)*W+ox,sy+y*mw,(size_t)mw);
+    const unsigned char *suv=sy+mw*mh;
+    unsigned char *duv=buf+W*H+(oy/2)*W+ox;
+    for(int y=0;y<mh/2;y++) memcpy(duv+y*W,suv+y*mw,(size_t)mw);
+}
+
+static unsigned resolveDimMode(bool mapLive,bool hasMirror) {
     if(mapLive!=wasMapLive) {
         wasMapLive=mapLive;
         if(shared::area) shared::area->dimOverride=0;
     }
     const unsigned ov=shared::area ? shared::area->dimOverride : 0;
     const unsigned m=shared::area ? ((ov&0x80u) ? (ov&3u) : shared::area->dimMode) : 0;
+    if(shared::area) shared::area->mirrorWanted=(m==2 || (m==0 && !mapLive)) ? 1u : 0u;
     if(m==1) return mapLive ? 1 : 0;
-    if(m==2) return mapLive ? (musicOn ? 2 : 1) : 0;
-    if(m==3) return 3;
-    // m == 0: Auto
-    if(mapLive) return musicOn ? 2 : 1;
-    if(musicOn) return 3;
+    if(m==2) return hasMirror ? 2 : (mapLive ? 1 : 0);
+    // m == 0: Auto (independent map when navigating, otherwise main-screen mirror)
+    if(mapLive) return 1;
+    if(hasMirror) return 2;
     return 0;
 }
 static U draw() {
@@ -510,15 +522,16 @@ static bool drawOwn() {
     bool good=true;
     static unsigned char lastMap[W*H*3/2];
     static bool hasLastMap=false;
-    U hudAt=0,lastEff=0;
+    U hudAt=0,lastEff=0,seenSeq=0;
     while(good && !finished) {
         const bool fresh=motion.ready.get();
         const U now=GetTickCount();
         if(fresh && motion.vw==W && motion.vh==H) { memcpy(lastMap,motion.pixels,sizeof lastMap); hasLastMap=true; }
         const U la=lastAt.get();
         const bool mapLive=la && (int)(now-la)<=(int)Quiet;
-        const bool musicOn=shared::area && shared::area->sound[0].on && shared::area->sound[0].kind==1;
-        const U eff=resolveDimMode(mapLive,musicOn);
+        const U mseq=shared::mirror ? __atomic_load_n(&shared::mirror->seq,__ATOMIC_ACQUIRE) : 0;
+        const bool hasMirror=shared::mirror && mseq>0 && shared::mirror->w==shared::Mirror::MW && shared::mirror->h==shared::Mirror::MH;
+        const U eff=resolveDimMode(mapLive,hasMirror);
         if(!eff) {
             lastEff=0;
             if(fresh) motion.ready.put(0);
@@ -527,29 +540,14 @@ static bool drawOwn() {
             Sleep(10);
             continue;
         }
-        if(eff==3) {
-            if(fresh) motion.ready.put(0);
-            if((int)(now-hudAt)>=45 || !plane::open_ || lastEff!=3) {
-                drawMusicView(hudBuf,musicOn); hudAt=now; lastEff=3;
-                good=plane::draw(hudBuf,W,H,Top,Lines);
-                if(good) { ++drawn; own=1; }
-            } else { good=plane::stay(); Sleep(8); }
-            continue;
-        }
         if(eff==2) {
-            if(fresh && motion.vw==W && motion.vh==H) {
-                overlayMusicBar(hudBuf,motion.pixels,musicOn); hudAt=now; lastEff=2;
-                good=plane::draw(hudBuf,W,H,Top,Lines);
-                motion.ready.put(0);
-                if(good) { ++drawn; own=1; }
-            } else if(hasLastMap && ((int)(now-hudAt)>=60 || lastEff!=2)) {
-                overlayMusicBar(hudBuf,lastMap,musicOn); hudAt=now; lastEff=2;
+            if(fresh) motion.ready.put(0);
+            if(mseq!=seenSeq || !plane::open_ || lastEff!=2) {
+                seenSeq=mseq; hudAt=now; lastEff=2;
+                drawMirrorView(hudBuf);
                 good=plane::draw(hudBuf,W,H,Top,Lines);
                 if(good) { ++drawn; own=1; }
-            } else {
-                if(fresh) motion.ready.put(0);
-                good=plane::stay(); Sleep(8);
-            }
+            } else { good=plane::stay(); Sleep(10); }
             continue;
         }
         if(!fresh) {

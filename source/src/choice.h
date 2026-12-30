@@ -56,9 +56,9 @@ static unsigned table(unsigned manager) {
             unsigned v[16]={}; char nm[64]={};
             if(e[0]>=0x10000 && fourth::get(e[0]&~3u,v,sizeof v)) {
                 const char *p=(const char*)v+(e[0]&3u);
-                int k=0; for(;k<60 && p[k]>=32 && p[k]<127;k++) nm[k]=p[k];
-                nm[k]=0;
-                if(k>0) { ++logged; ihu_log(L"[probe] table=%S",nm); }
+                wchar_t wnm[64]={}; int k=0; for(;k<60 && p[k]>=32 && p[k]<127;k++) wnm[k]=(wchar_t)(unsigned char)p[k];
+                wnm[k]=0;
+                if(k>0) { ++logged; ihu_log(L"[probe] table=%s",wnm); }
             }
         }
         if(!found && same(e[0],"DIMChart_SourceListDB")) found=e[1];
@@ -186,7 +186,7 @@ static void listen(bool count) {
             pos+=stepWords*4;
             if(hasW(evtS,L"Media") || hasW(evtS,L"Dim") || hasW(evtS,L"Track") || hasW(evtS,L"Title") || hasW(evtS,L"Artist") || hasW(evtS,L"Album") || hasW(evtS,L"Info") || hasW(evtS,L"Sound") || hasW(evtS,L"IPod") || hasW(fromS,L"BT") || hasW(fromS,L"Media")) {
                 ++evLogged;
-                ihu_log(L"[probe] ev %ls.%ls k=%u v=%u t=%ls",fromS,evtS,kind,val,txtS);
+                ihu_log(L"[probe] ev %s.%s k=%u v=%u t=%s",fromS,evtS,kind,val,txtS);
             }
         }
     }

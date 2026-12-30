@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim14"
+    property string version: "1.0.16-dim15"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -141,7 +141,7 @@ Item {
         Text {
             objectName: "headerText"
             x: 126; anchors.verticalCenter: parent.verticalCenter
-            font.pixelSize: 36; font.bold: true; color: "white"; text: "SensusCarPlay"
+            font.pixelSize: 36; font.bold: true; color: "white"; text: "PolarPlay"
         }
         Rectangle { x: 36; width: parent.width-72; height: 1; anchors.bottom: parent.bottom; color: "#36363b" }
     }
@@ -214,9 +214,9 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width; height: 46; spacing: 8
                 Repeater {
-                    model: ["自动", "仅地图", "地图+音乐", "纯音乐"]
+                    model: ["自动", "仅地图", "同屏镜像"]
                     delegate: Rectangle {
-                        width: (parent.width-24)/4; height: 46; radius: 14
+                        width: (parent.width-16)/3; height: 46; radius: 14
                         color: dimMode===index ? "#2d2a20" : "#222227"
                         border.color: dimMode===index ? accent : "transparent"
                         border.width: dimMode===index ? 2 : 0
@@ -327,9 +327,9 @@ Item {
                 Row {
                     x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
                     Repeater {
-                        model: ["自动", "仅地图", "地图+音乐", "纯音乐"]
+                        model: ["自动", "仅地图", "同屏镜像"]
                         delegate: Rectangle {
-                            width: (parent.width-36)/4; height: 60; radius: 16
+                            width: (parent.width-24)/3; height: 60; radius: 16
                             color: dimMode===index ? "#2d2a20" : "#27272c"
                             border.color: dimMode===index ? accent : "transparent"
                             border.width: dimMode===index ? 2 : 0

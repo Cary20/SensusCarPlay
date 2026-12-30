@@ -72,12 +72,16 @@ static DWORD run(void*) {
             if(!ready && !(ready=library())) return 1;
             if(!on) tell(1);
             if(list) list(true,shared::area->window,shared::area->seen!=0);
-            if(reopen::step(shared::area->window,shared::area->seen!=0)) tiles::media=tiles::Unknown;      // the HMI was busy with its tiles
-            shared::area->wantFull=reopen::full;
-            const unsigned tile=fourthTile ? fourthTile(shared::area->seen!=0) : 0;
-            if(tile==2) { tiles::post(L"NotifyUpdateHomeScreenWidgetAll",0,tiles::Nothing,0,L"FavouriteKey"); shared::area->reloaded=GetTickCount()|1; mendAt=nameAt=(GetTickCount()+Mend)|1; named=0; }
-            else if(tile) tiles::post(L"NotifyUpdateHomeScreenWidgetOne",3,tiles::Number,0,L"FavouriteKey");
-            mend();
+            if(fourth::app==fourth::App && fourth::mine && fourth::number!=fourth::mine) {
+                reopen::arrived=0;
+            } else {
+                if(reopen::step(shared::area->window,shared::area->seen!=0)) tiles::media=tiles::Unknown;      // the HMI was busy with its tiles
+                shared::area->wantFull=reopen::full;
+                const unsigned tile=fourthTile ? fourthTile(shared::area->seen!=0) : 0;
+                if(tile==2) { tiles::post(L"NotifyUpdateHomeScreenWidgetAll",0,tiles::Nothing,0,L"FavouriteKey"); shared::area->reloaded=GetTickCount()|1; mendAt=nameAt=(GetTickCount()+Mend)|1; named=0; }
+                else if(tile) tiles::post(L"NotifyUpdateHomeScreenWidgetOne",3,tiles::Number,0,L"FavouriteKey");
+                mend();
+            }
             introduce();
             tiles::step(true,source!=0,music!=0);
             release::step(true);
