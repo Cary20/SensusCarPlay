@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim19"
+    property string version: "1.0.16-dim20"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -90,7 +90,7 @@ Item {
                        joined ? "请在 iPhone 上解锁并授权 CarPlay" :
                        phone ? "已识别 iPhone，请解锁屏幕" :
                                "请解锁 iPhone 并接入白框 USB 接口") :
-        "请先移除数据线，轻触「开启 PolarPlay」后重新接入"
+        "请先移除数据线，轻触「开启 VPlay」后重新接入"
     // 0 waiting, 1 good, 2 bad
     function none(text) { return over ? text : "等待中" }
     function row(name,good,bad,yes,no) { return [name, good ? yes : bad ? no : none("未执行"), good ? 1 : bad ? 2 : 0] }
@@ -128,7 +128,7 @@ Item {
                                   now ? (mainError ? "画面异常" : "已连接") :
                                   live ? "已断开" : joined || phone ? "正在建立连接" : "请接入数据线") :
                               failed ? "未能连接" : running ? "已断开" : "连接 iPhone"
-    property string actionText: running===1 ? "断开连接" : running ? "重新连接" : "开启 PolarPlay"
+    property string actionText: running===1 ? "断开连接" : running ? "重新连接" : "开启 VPlay"
     property bool canConnect: libraries!==1 && blue!==1 && (running!==1 || step>1)
 
     // The radio owns this part of the tile. All controls stay below it.
@@ -141,7 +141,7 @@ Item {
         Text {
             objectName: "headerText"
             x: 126; anchors.verticalCenter: parent.verticalCenter
-            font.pixelSize: 36; font.bold: true; color: "white"; text: "PolarPlay"
+            font.pixelSize: 36; font.bold: true; color: "white"; text: "VPlay"
         }
         Rectangle { x: 36; width: parent.width-72; height: 1; anchors.bottom: parent.bottom; color: "#36363b" }
     }
@@ -169,7 +169,7 @@ Item {
             Text {
                 x: settings ? 36 : 104; anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: settings ? 40 : 28; font.bold: true; color: "white"
-                text: settings ? "设置" : "PolarPlay"
+                text: settings ? "设置" : "VPlay"
             }
             Item {
                 objectName: "gear"
@@ -190,7 +190,7 @@ Item {
             Text {
                 visible: pane.height>300
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 26
-                font.bold: true; color: "white"; text: banner ? headline : "PolarPlay"
+                font.bold: true; color: "white"; text: banner ? headline : "VPlay"
             }
             Text {
                 objectName: "tileWords"
@@ -206,7 +206,7 @@ Item {
                 width: 340; height: 74; radius: 37
                 color: larger.pressed ? "#2c2d33" : "#1c1d22"
                 border.color: accent; border.width: 2
-                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 26; font.bold: true; color: "white"; text: "全屏 PolarPlay" }
+                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 26; font.bold: true; color: "white"; text: "全屏 VPlay" }
             }
             Row {
                 z: 5
@@ -318,7 +318,7 @@ Item {
                 text: autoFailed===2 ? "已自动关闭：连续两次随车启动未能打开界面，可重新开启再试。" :
                           autoFailed ? "设置未生效，请重启应用后再试。" :
                           autoStart ? "已启用：车辆启动约 1 分钟后自动就绪。如需停用，重启车机或在 U 盘放置 SensusCarPlay-off 空文件。" :
-                                      "未启用：开启后接入 iPhone 将自动进入全屏 PolarPlay。"
+                                      "未启用：开启后接入 iPhone 将自动进入全屏 VPlay。"
             }
             Rectangle {
                 x: 0; y: 260; width: parent.width; height: 156; radius: 24; color: surface
@@ -357,7 +357,7 @@ Item {
             Text {
                 x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 24; width: parent.width-44
                 wrapMode: Text.WordWrap; font.pixelSize: 20; color: secondary
-                text: "PolarPlay · Sensus Edition "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
+                text: "VPlay · Sensus Edition "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
             }
         }
         // ---- the test: how far it has come, and the reports
@@ -442,7 +442,7 @@ Item {
         Rectangle {
             objectName: "carplay"
             anchors.fill: parent; visible: !!playing && big; z: 1; color: "black"
-            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 PolarPlay…" }
+            Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 VPlay…" }
             // As Qt 5.1 has it. It says nothing of a finger that leaves while there are more than maximumTouchPoints,
             // so all of them are let in and the third is left out here.
             MultiPointTouchArea {

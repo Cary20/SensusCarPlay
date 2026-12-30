@@ -68,7 +68,7 @@ static void describe(bool collapsed)
   wchar_t icon[300];
   void *s[3];
   wsprintfW(icon, L"%stile.png", g_dir);
-  new (&s[0]) QString(text(collapsed ? L"PolarPlay" : L""));
+  new (&s[0]) QString(text(collapsed ? L"VPlay" : L""));
   new (&s[1]) QString(text(L""));
   new (&s[2]) QString(text(collapsed ? icon : L""));
   ivi.describe(sysui, &s[0], &s[1], &s[2], 0, 0, 0, 0, 0);
