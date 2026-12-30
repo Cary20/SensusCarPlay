@@ -302,12 +302,30 @@ static void drawMirrorView(unsigned char *buf) {
     fillNV12(buf,0,0,W,H,0,128,128);
     if(!shared::mirror) return;
     const int mw=(int)shared::Mirror::MW, mh=(int)shared::Mirror::MH;
-    const int ox=(W-mw)/2, oy=Top;
+    const int ox=(W-mw)/2, oy=Top+(int)(Lines-mh)/2;
     const unsigned char *sy=shared::mirror->data;
     for(int y=0;y<mh;y++) memcpy(buf+(oy+y)*W+ox,sy+y*mw,(size_t)mw);
     const unsigned char *suv=sy+mw*mh;
     unsigned char *duv=buf+W*H+(oy/2)*W+ox;
     for(int y=0;y<mh/2;y++) memcpy(duv+y*W,suv+y*mw,(size_t)mw);
+    // Clean rounded corners (r=18) so it sits like an OEM widget between the gauges
+    const int r=18;
+    for(int dy=0;dy<r;dy++) {
+        for(int dx=0;dx<r;dx++) {
+            const float dist=fSqrt((float)((r-dx)*(r-dx)+(r-dy)*(r-dy)));
+            if(dist>(float)r) {
+                const int xs[2]={ox+dx, ox+mw-1-dx};
+                const int ys[2]={oy+dy, oy+mh-1-dy};
+                for(int yi=0;yi<2;yi++) for(int xi=0;xi<2;xi++) {
+                    buf[ys[yi]*W+xs[xi]]=0;
+                    if((xs[xi]&1)==0 && (ys[yi]&1)==0) {
+                        buf[W*H+(ys[yi]/2)*W+xs[xi]]=128;
+                        buf[W*H+(ys[yi]/2)*W+xs[xi]+1]=128;
+                    }
+                }
+            }
+        }
+    }
 }
 
 static unsigned resolveDimMode(bool mapLive,bool hasMirror) {

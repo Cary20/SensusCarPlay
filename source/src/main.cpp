@@ -233,23 +233,26 @@ public:
     if((int)(now-mirrorAt)<80) return;
     if(!shared::mirror || !shared::area || !shared::area->mirrorWanted) return;
     const hw::U vw=hw::motion.vw, vh=hw::motion.vh;
-    if(vw<shared::Mirror::MW || vh<shared::Mirror::MH || !hw::motion.active.get()) return;
+    if(vw<640 || vh<720 || !hw::motion.active.get()) return;
     mirrorAt=now;
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
+    // Crop CarPlay NowPlaying music core (removes top < / playlist bar and bottom dock)
+    const unsigned cx=(vw*24/748)&~1u, cw=(vw*700/748)&~1u;
+    const unsigned cy=(vh*102/856)&~1u, ch=(vh*500/856)&~1u;
     const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
     unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
     for(unsigned y=0;y<mh;y++) {
-      const unsigned syy=(y*vh)/mh;
-      const unsigned char *row=sy+syy*vw;
+      const unsigned syy=cy+(y*ch)/mh;
+      const unsigned char *row=sy+syy*vw+cx;
       unsigned char *dst=dy+y*mw;
-      for(unsigned x=0;x<mw;x++) dst[x]=row[(x*vw)/mw];
+      for(unsigned x=0;x<mw;x++) dst[x]=row[(x*cw)/mw];
     }
     for(unsigned y=0;y<mh/2;y++) {
-      const unsigned syy=(y*(vh/2))/(mh/2);
-      const unsigned char *row=suv+syy*vw;
+      const unsigned syy=cy/2+(y*(ch/2))/(mh/2);
+      const unsigned char *row=suv+syy*vw+cx;
       unsigned char *dst=duv+y*mw;
       for(unsigned x=0;x<mw;x+=2) {
-        const unsigned sx=((x*vw)/mw)&~1u;
+        const unsigned sx=((x*cw)/mw)&~1u;
         dst[x]=row[sx]; dst[x+1]=row[sx+1];
       }
     }
