@@ -14,7 +14,7 @@
 namespace session {
 using sock::S; using sock::None; using sock::Address;
 using plist::Big; using plist::Ref; using plist::Node;
-enum : unsigned { Control=0, Events, Screen, Map, Clock, Alive, Sound, Doors=Sound+6 };
+enum : unsigned { Control=0, Events, Screen, Map, Iap, Clock, Alive, Sound, Doors=Sound+6 };
 static S door[Doors];
 static unsigned port[Doors];
 static check::Status *status;
@@ -519,11 +519,29 @@ struct Line {
 };
 static Line lines[3];
 static Line *owner;
+static S iapLine=None;
+static void endIap() { if(iapLine!=None) { sock::close(iapLine); iapLine=None; } }
+static void onIap() {
+    static u8 buf[2048]; static unsigned logged=0;
+    const int n=sock::receive(iapLine,buf,sizeof buf);
+    if(n<=0) { ihu_log(L"[iap] closed"); endIap(); return; }
+    if(logged++<40) {
+        wchar_t hex[96]={}; int o=0;
+        for(int i=0;i<n && i<24 && o<90;i++) {
+            const u8 b=buf[i];
+            hex[o++]=L"0123456789abcdef"[b>>4];
+            hex[o++]=L"0123456789abcdef"[b&15];
+            hex[o++]=L' ';
+        }
+        hex[o]=0;
+        ihu_log(L"[iap] got %d bytes: %s",n,hex);
+    }
+}
 static void endSession() {
     if(owner) ihu_log(L"[session] ends: main %u pictures, map %u",status->main,status->map);
     owner=0;
     status->now=0;
-    screen[0].end(); screen[1].end(); endEvents();
+    screen[0].end(); screen[1].end(); endEvents(); endIap();
     for(Sounds &s:sounds) s.end();
     status->soundKind=0;
     clock_.phone=Address{}; mapAsked=mapTries=0;
@@ -591,7 +609,11 @@ bool Line::session(const Request &r) {
                 Node *n=w.add(all,w.dict());
                 w.set(n,"type",type); w.set(n,"dataPort",port[Sound+2*k]); w.set(n,"controlPort",port[Sound+2*k+1]);
                 w.set(n,"streamConnectionID",w.number(o.id));
-            } else ihu_log(L"[session] stream %u is not known here",type);
+            } else {
+                ihu_log(L"[iap] SETUP stream type=%u -> port %u",type,port[Iap]);
+                Node *o=w.add(all,w.dict());
+                w.set(o,"type",type); w.set(o,"dataPort",port[Iap]);
+            }
         }
         return list(r,out);
     }
@@ -614,7 +636,7 @@ bool Line::session(const Request &r) {
     const bool alive=p.truth(p.get(root,"keepAliveLowPower"));
     if(alive) w.set(out,"keepAlivePort",port[Alive]);
     Node *f=w.set(out,"enabledFeatures",w.array());
-    w.add(f,w.text("viewAreas")); w.add(f,w.text("altScreen"));
+    w.add(f,w.text("viewAreas")); w.add(f,w.text("altScreen")); w.add(f,w.text("iAPChannel"));
     ihu_log(L"[session] set up: clock %u, keep-alive %u, second screen %u",time!=0,alive,second);
     return list(r,out);
 }
@@ -730,17 +752,17 @@ static void begin(check::Status &s) {
     for(Line &l:lines) l.line=None;
     for(unsigned i=Sound;i<Doors;i++) sock::room(door[i]);
     for(Stream &t:screen) t.line=None;
-    events.line=None;
+    events.line=None; iapLine=None;
     screen[0].pictures=&s.main; screen[0].w=&s.mainWidth; screen[0].h=&s.mainHeight;
     screen[1].pictures=&s.map; screen[1].w=&s.mapWidth; screen[1].h=&s.mapHeight; screen[1].map=true;
     makeMac();
 }
 static void step(unsigned ms) {
-    enum { Lines=3, Count=Doors+Lines+3 };
+    enum { Lines=3, Count=Doors+Lines+4 };
     S list[Count]; u8 ready[Count];
     for(unsigned i=0;i<Doors;i++) list[i]=door[i];
     for(unsigned i=0;i<Lines;i++) list[Doors+i]=lines[i].line;
-    list[Doors+3]=events.line; list[Doors+4]=screen[0].line; list[Doors+5]=screen[1].line;
+    list[Doors+3]=events.line; list[Doors+4]=screen[0].line; list[Doors+5]=screen[1].line; list[Doors+6]=iapLine;
     const int n=sock::wait(list,Count,ready,ms);
     if(n<0) { ihu_log(L"[net] waiting: %d",sock::fault()); Sleep(200); }
     const unsigned t=GetTickCount();
@@ -761,6 +783,7 @@ static void step(unsigned ms) {
     for(unsigned i=0;i<Lines;i++) if(ready[Doors+i] && lines[i].line==list[Doors+i]) lines[i].read();
     if(ready[Doors+3] && events.line==list[Doors+3]) onEvents();
     for(unsigned i=0;i<2;i++) if(ready[Doors+4+i] && screen[i].line==list[Doors+4+i]) screen[i].read();
+    if(ready[Doors+6] && iapLine==list[Doors+6]) onIap();
     if(ready[Clock]) onTime();
     static u8 junk[2048];
     for(unsigned i=Alive;i<Doors;i++) for(unsigned k=0;ready[i] && k<16;k++) {
@@ -770,7 +793,7 @@ static void step(unsigned ms) {
         // What else has come in the meantime, or the radio throws it away
         if(sock::wait(&door[i],1,&ready[i],0)<=0) break;
     }
-    for(unsigned i=Control;i<=Map;i++) {
+    for(unsigned i=Control;i<=Iap;i++) {
         if(!ready[i]) continue;
         Address from;
         const S s=sock::accept(door[i],from);
@@ -788,6 +811,10 @@ static void step(unsigned ms) {
             events.c.begin(events.shared,"Events-Salt","Events-Read-Encryption-Key","Events-Write-Encryption-Key");
             status->events=1;
             ihu_log(L"[events] open");
+        } else if(i==Iap) {
+            endIap();
+            iapLine=s;
+            ihu_log(L"[iap] open");
         } else {
             Stream &t2=screen[i-Screen];
             if(!t2.wanted || t2.line!=None) { sock::close(s); continue; }

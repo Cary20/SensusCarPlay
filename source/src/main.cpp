@@ -238,7 +238,7 @@ public:
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
     // Crop CarPlay NowPlaying music core (removes top < / playlist bar and bottom dock)
     const unsigned cx=(vw*24/748)&~1u, cw=(vw*700/748)&~1u;
-    const unsigned cy=(vh*102/856)&~1u, ch=(vh*500/856)&~1u;
+    const unsigned cy=(vh*90/856)&~1u, ch=(vh*512/856)&~1u;
     const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
     unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
     for(unsigned y=0;y<mh;y++) {
