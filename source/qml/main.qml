@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.11-dim9"
+    property string version: "1.0.11-dim10"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -168,7 +168,7 @@ Item {
             Image { visible: !settings; x: 22; y: 10; width: 80; height: 80; source: "logo.png" }
             Text {
                 x: settings ? 36 : 104; anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: settings ? 40 : 30; font.bold: true; color: "white"
+                font.pixelSize: settings ? 40 : 28; font.bold: true; color: "white"
                 text: settings ? "设置" : "张朵泰"
             }
             Item {
@@ -189,7 +189,7 @@ Item {
             anchors.centerIn: parent; width: parent.width-64; spacing: 16
             Text {
                 visible: pane.height>300
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 26
                 font.bold: true; color: "white"; text: banner ? headline : "张朵泰"
             }
             Text {
