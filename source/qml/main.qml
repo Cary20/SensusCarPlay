@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim13"
+    property string version: "1.0.16-dim14"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -52,9 +52,9 @@ Item {
     property int libraryCount: 0
     property int libraryKept: 0
     property int libraryCopying: 0
-    property string libraryGuide: libraries===1 ? (libraryCopying ? "Copying to the USB stick" : "Reading the radio programs")+(libraryCount ? ": "+libraryDone+" of "+libraryCount : "")+". Keep the stick in and this screen open." :
-        libraries===2 ? "Saved "+libraryKept+" of "+libraryCount+" files. You can remove the USB stick." :
-        libraries===3 ? "No USB stick found. Plug one in and tap again." : "The radio programs could not be copied. The report on the USB stick says why."
+    property string libraryGuide: libraries===1 ? (libraryCopying ? "正在导出至 U 盘" : "正在读取车载程序")+(libraryCount ? "（"+libraryDone+"/"+libraryCount+"）" : "")+"，请勿拔出 U 盘。" :
+        libraries===2 ? "已保存 "+libraryKept+"/"+libraryCount+" 个文件，可安全移除 U 盘。" :
+        libraries===3 ? "未检测到 U 盘，请接入后重试。" : "导出未能完成，请查看 U 盘诊断报告。"
     // CarPlay without a cable: 1 it works, 2 it is over, 3 it broke off. How far it came over Bluetooth;
     // the car's hotspot: 1 ready, 2 not told, 3 it does not go on; knocks: 1 our answer is lost, 2 the phone got through;
     // far: 1 a guest of the hotspot answers the radio, 2 the iPhone was found there, 4 it agreed to connect
@@ -64,18 +64,18 @@ Item {
     property int hotspot: 0
     property int knocks: 0
     property int far: 0
-    property string blueGuide: "Wireless test: "+(blue===1 ?
-        (now ? (mainPictures ? "it works, CarPlay runs without a cable." : "the iPhone is connected, waiting for the picture.") : live ? "the iPhone disconnected. It may come again." : joined ? "the iPhone has reached us over Wi-Fi. Unlock it and allow CarPlay." :
-         blueStep<2 ? "starting." : blueStep===2 ? "on the iPhone turn Bluetooth off and on. If nothing happens in a minute, remove the car there and pair it again." :
-         blueStep<7 ? "the iPhone is talking to us. Please wait." :
-         blueStep===7 ? (hotspot===2 || hotspot===3 ? "please open the car’s Wi-Fi hotspot settings and turn the hotspot on." : "the iPhone wants the Wi-Fi, getting the car’s hotspot ready.") :
-         far>=4 ? "the iPhone agreed to connect. Unlock it and wait." : far>=2 ? "the iPhone was found on the hotspot, asking it to connect." : "check that the iPhone is on the car’s hotspot, then wait.") :
-        (mainPictures ? "success, CarPlay ran without a cable." : live ? "the iPhone connected, but no picture came." : joined ? "the iPhone reached us over Wi-Fi, but did not finish." :
-         blue===3 ? "it stopped unexpectedly." :
-         blueStep<2 ? "the car did not let us in, error "+blueError+"." : blueStep===2 ? "the iPhone did not come." :
-         blueStep<5 ? "the iPhone came, but did not accept us." : blueStep===5 ? "the iPhone accepted us, but not the signature." :
-         blueStep===6 ? "the iPhone accepted us, but did not ask for CarPlay." : blueStep===7 ? "the car did not give us its hotspot." :
-         knocks===1 ? "the iPhone called us over Wi-Fi, but our answer did not get back." : far>=4 ? "the iPhone agreed to connect, but did not reach us." : far>=2 ? "the iPhone was found on the hotspot, but did not agree to connect." : far===1 ? "a device on the hotspot answered, but no iPhone with CarPlay." : "nothing on the hotspot answered the radio.")+(exported===1 ? " The report is on the USB stick." : " Save the report to a USB stick (Settings, Test)."))
+    property string blueGuide: "无线测试："+(blue===1 ?
+        (now ? (mainPictures ? "已通过无线连接 CarPlay。" : "设备已连接，正在等待画面。") : live ? "设备已断开，正在等待重连。" : joined ? "设备已接入热点，请解锁并允许 CarPlay。" :
+         blueStep<2 ? "正在启动。" : blueStep===2 ? "请在 iPhone 开关一次蓝牙；若仍无响应，请删除车机配对后重连。" :
+         blueStep<7 ? "正在与 iPhone 通信，请稍候。" :
+         blueStep===7 ? (hotspot===2 || hotspot===3 ? "请在车机设置中开启车载 Wi-Fi 热点。" : "正在准备车载热点。") :
+         far>=4 ? "iPhone 已同意连接，请解锁屏幕。" : far>=2 ? "已在热点发现 iPhone，正在请求连接。" : "请确认 iPhone 已连入车载热点。") :
+        (mainPictures ? "无线 CarPlay 测试成功。" : live ? "已连接但未收到画面。" : joined ? "已接入热点但未完成握手。" :
+         blue===3 ? "测试意外中止。" :
+         blueStep<2 ? "系统未允许启动（错误 "+blueError+"）。" : blueStep===2 ? "未检测到 iPhone。" :
+         blueStep<5 ? "iPhone 未接受连接。" : blueStep===5 ? "鉴权签名未通过。" :
+         blueStep===6 ? "iPhone 未发起 CarPlay 请求。" : blueStep===7 ? "未能获取车载热点。" :
+         knocks===1 ? "热点应答未回传。" : far>=4 ? "iPhone 同意连接但未能建立通道。" : far>=2 ? "已在热点发现 iPhone 但未同意连接。" : far===1 ? "热点有其他设备应答，但非 CarPlay 设备。" : "热点内无设备应答。"))+(exported===1 ? " 报告已存至 U 盘。" : " 可在设置→诊断导出报告。")
     Timer { running: !!sure; interval: 5000; onTriggered: sure=0 }
     onRunningChanged: sure=0
     signal wantsFullScreen()
@@ -323,7 +323,7 @@ Item {
             Rectangle {
                 x: 0; y: 260; width: parent.width; height: 156; radius: 24; color: surface
                 Text { x: 26; y: 20; font.pixelSize: 26; color: "white"; text: "仪表盘视图" }
-                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "长按播放键 2 秒切换" }
+                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "连按播放键 2 次切换" }
                 Row {
                     x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
                     Repeater {

@@ -78,7 +78,8 @@ static void rgbToYuv(int r,int g,int b,unsigned char &Y,unsigned char &U,unsigne
 }
 
 static void updateBands(bool musicOn) {
-    if(!musicOn || !shared::area) {
+    const U env=shared::area ? __atomic_load_n(&shared::area->audioLevel,__ATOMIC_ACQUIRE) : 0;
+    if(!musicOn || !shared::area || !env) {
         for(int i=0;i<48;i++) bands[i]=bands[i]>4 ? (unsigned char)(bands[i]-4) : 0;
         bassLvl=bassLvl>4 ? (unsigned char)(bassLvl-4) : 0;
         return;

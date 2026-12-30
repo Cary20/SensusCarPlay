@@ -129,14 +129,14 @@ public:
   // The buttons for play, next and previous come as keys, to the app that has the car's sound. After shell.cpp of
   // SensusAndroidAutoPlus by aaayd. At times only the end of a press is told.
   int pressed=0; unsigned keysLogged=0;
-  bool playDown=false,playLongHandled=false; DWORD playDownAt=0;
+  bool playPending=false,playDoubleHandled=false; DWORD playTapAt=0;
   void switchDimMode() {
     if(!shared::area) return;
     const unsigned ov=shared::area->dimOverride;
     const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
     const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
     shared::area->dimOverride=0x80u|next;
-    ihu_log(L"[host] DIM mode switched to %u",next);
+    ihu_log(L"[host] DIM mode double-tap switched to %u",next);
   }
   bool eventFilter(QObject *,QEvent *e) override {
     const int type=e->type();
@@ -145,27 +145,23 @@ public:
     const int code=k->key(),key=code==0x01000080 || code==0x01000085 || code==0x01000086 ? 3 : code==0x01000083 ? 4 : code==0x01000082 ? 5 : 0;
     if(keysLogged++<200) ihu_log(L"[host] key %x %s",code,type==QEvent::KeyPress ? L"down" : L"up");
     if(!key) return false;
+    if(k->isAutoRepeat()) return true;
     if(key==3) {
+      const DWORD now=GetTickCount();
       if(type==QEvent::KeyPress) {
-        if(!k->isAutoRepeat() && !playDown) { playDown=true; playDownAt=GetTickCount(); playLongHandled=false; }
-        else if(playDown && !playLongHandled && (int)(GetTickCount()-playDownAt)>=2000) { playLongHandled=true; switchDimMode(); }
+        if(playPending && (int)(now-playTapAt)<=380) {
+          playPending=false; playDoubleHandled=true; switchDimMode();
+        } else {
+          playDoubleHandled=false;
+        }
         pressed=3;
         return true;
       }
-      if(k->isAutoRepeat()) return true;
-      if(playDown) {
-        if(!playLongHandled) {
-          if((int)(GetTickCount()-playDownAt)>=2000) switchDimMode();
-          else if(shared::area && shared::area->status.now) shared::press(3);
-        }
-        playDown=false; playLongHandled=false; pressed=0;
-      } else {
-        if(pressed!=3 && shared::area && shared::area->status.now) shared::press(3);
-        pressed=0;
-      }
+      if(playDoubleHandled) { playDoubleHandled=false; }
+      else { playPending=true; playTapAt=now; }
+      pressed=0;
       return true;
     }
-    if(k->isAutoRepeat()) return true;
     const bool now=type==QEvent::KeyPress || pressed!=key;
     pressed=type==QEvent::KeyPress ? key : 0;
     if(now && shared::area && shared::area->status.now) shared::press((unsigned)key);
@@ -195,11 +191,18 @@ public:
   unsigned seenDim=99;
   void readStatus() {
     const DWORD now=GetTickCount();
-    if(playDown && !playLongHandled && (int)(now-playDownAt)>=2000) { playLongHandled=true; switchDimMode(); }
+    if(playPending && (int)(now-playTapAt)>380) {
+      playPending=false;
+      if(shared::area && shared::area->status.now) shared::press(3);
+    }
     if(shared::area) {
       const unsigned ov=shared::area->dimOverride;
       const unsigned dm=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-      if(dm!=seenDim) { seenDim=dm; set("dimMode",(int)dm); }
+      if(dm!=seenDim) {
+        const bool first=(seenDim==99);
+        seenDim=dm; set("dimMode",(int)dm);
+        if(!first) { shared::area->dimMode=dm; boot::put(boot::in(g_base,L"dimmode"),dm); }
+      }
     }
     if(running>1 || now-readAt<500) return;
     readAt=now;
@@ -244,7 +247,7 @@ public:
       const bool serving=shared::area && shared::area->serving && (int)(now-shared::area->serving)<5000;
       const int how=boot::opened(g_base,g_dir,serving);
       set("autoStart",how==1); set("autoFailed",how==2 ? 2 : 0);
-      if(how==1 && !running && blue!=1) { ihu_log(L"[host] start with the car: listening for the phone"); onProbe(1); }
+      if(!running && blue!=1) { ihu_log(L"[host] listening for the phone"); onProbe(1); }
     }
     if(!shared::area) return;
     const bool with=running==1 && shared::area->status.now;
@@ -328,10 +331,18 @@ public:
   void begin() {
     set("nativeHost",1);
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
-    if(shared::open()) { startDecoder(); voice::begin(); }
+    if(shared::open()) {
+      unsigned dm=0;
+      if(boot::there(boot::in(g_base,L"dimmode"),&dm) && dm<=3) shared::area->dimMode=dm;
+      startDecoder(); voice::begin();
+    }
+    if(!boot::there(boot::in(g_base,L"autostart-init"))) {
+      boot::put(boot::in(g_base,L"autostart-init"),1);
+      boot::set(g_base,g_dir,true);
+    }
     readStatus();
     if(shared::area) fullSeen=shared::area->wantFull;
-    set("autoStart",boot::wanted(g_base)); autoAt=(GetTickCount()+2500)|1;
+    set("autoStart",boot::wanted(g_base)); autoAt=(GetTickCount()+1200)|1;
     if(!sysui) return;
     look();
     settle=SETTLE;

@@ -62,8 +62,16 @@ static void find() {
     last=read();                         // what was asked before we came is not for us
     ihu_log(L"[wheel] what the radio tells its own CarPlay can be read along, number %d",found);
 }
-static unsigned playDownAt;
-static bool playDown,playLongHandled;
+static unsigned playTapAt;
+static bool playPending,playDoubleHandled;
+static void switchDim() {
+    if(!shared::area) return;
+    const unsigned ov=shared::area->dimOverride;
+    const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
+    const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
+    shared::area->dimOverride=0x80u|next;
+    ihu_log(L"[wheel] DIM mode double-tap switched to %u",next);
+}
 static void button(unsigned kind,unsigned press) {
     // 3 play or pause, 4 next, 5 previous, as shared::press has them
     const unsigned key=kind==0 ? 4 : kind==1 ? 5 : kind==2 ? 3 : 0;
@@ -71,23 +79,20 @@ static void button(unsigned kind,unsigned press) {
     if(!key || press>2) return;
     const unsigned t=GetTickCount();
     if(kind==2) {
-        if(press==0) { playDown=true; playDownAt=t; playLongHandled=false; held=kind; heldAt=t; return; }
-        if(press==1) {
-            if(!playDown) { playDown=true; playDownAt=t; }
-            if(!playLongHandled && (int)(t-playDownAt)>=2000) {
-                playLongHandled=true;
-                if(shared::area) {
-                    const unsigned ov=shared::area->dimOverride;
-                    const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-                    const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
-                    shared::area->dimOverride=0x80u|next;
-                    ihu_log(L"[wheel] DIM mode switched to %u",next);
-                }
+        if(press==0) {
+            if(playPending && (int)(t-playTapAt)<=380) {
+                playPending=false;
+                playDoubleHandled=true;
+                switchDim();
+            } else {
+                playDoubleHandled=false;
             }
             held=kind; heldAt=t; return;
         }
-        if(!playLongHandled) shared::press(3);
-        playDown=false; playDownAt=0; playLongHandled=false; held=Nothing; heldAt=t; return;
+        if(press==1) { held=kind; heldAt=t; return; }
+        if(playDoubleHandled) { playDoubleHandled=false; }
+        else { playPending=true; playTapAt=t; }
+        held=Nothing; heldAt=t; return;
     }
     // The end of the press that was told already? While it is held that is said again and again.
     const bool same=held==kind && t-heldAt<Tap;
@@ -97,15 +102,9 @@ static void button(unsigned kind,unsigned press) {
     if(now) shared::press(key);
 }
 static void step() {
-    if(playDown && !playLongHandled && (int)(GetTickCount()-playDownAt)>=2000) {
-        playLongHandled=true;
-        if(shared::area) {
-            const unsigned ov=shared::area->dimOverride;
-            const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-            const unsigned next=cur==0 ? 3 : cur==3 ? 2 : cur==2 ? 1 : 0;
-            shared::area->dimOverride=0x80u|next;
-            ihu_log(L"[wheel] DIM mode switched to %u",next);
-        }
+    if(playPending && (int)(GetTickCount()-playTapAt)>380) {
+        playPending=false;
+        shared::press(3);
     }
     if(!queue) return;
     unsigned written=queue[1];
