@@ -308,8 +308,8 @@ static void drawMirrorView(unsigned char *buf) {
     const unsigned char *suv=sy+mw*mh;
     unsigned char *duv=buf+W*H+(oy/2)*W+ox;
     for(int y=0;y<mh/2;y++) memcpy(duv+y*W,suv+y*mw,(size_t)mw);
-    // Audi Virtual Cockpit style rounded card (r=20) with subtle 1px glass border
-    const int r=20;
+    // Audi Virtual Cockpit style rounded card (r=10) with subtle 1px glass border
+    const int r=10;
     for(int x=ox+r;x<ox+mw-r;x++) {
         buf[oy*W+x]=(unsigned char)((buf[oy*W+x]*2+130)/3);
         buf[(oy+mh-1)*W+x]=(unsigned char)((buf[(oy+mh-1)*W+x]*2+95)/3);
