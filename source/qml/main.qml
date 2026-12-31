@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim20"
+    property string version: "1.0.16-dim23"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -327,7 +327,7 @@ Item {
                 Row {
                     x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
                     Repeater {
-                        model: ["自动", "仅地图", "同屏镜像"]
+                        model: ["原生地图", "镜像音乐", "镜像地图"]
                         delegate: Rectangle {
                             width: (parent.width-24)/3; height: 60; radius: 16
                             color: dimMode===index ? "#2d2a20" : "#27272c"

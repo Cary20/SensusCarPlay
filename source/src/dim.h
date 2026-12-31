@@ -335,13 +335,9 @@ static unsigned resolveDimMode(bool mapLive,bool hasMirror) {
     }
     const unsigned ov=shared::area ? shared::area->dimOverride : 0;
     const unsigned m=shared::area ? ((ov&0x80u) ? (ov&3u) : shared::area->dimMode) : 0;
-    if(shared::area) shared::area->mirrorWanted=(m==2 || (m==0 && !mapLive)) ? 1u : 0u;
-    if(m==1) return mapLive ? 1 : 0;
-    if(m==2) return hasMirror ? 2 : (mapLive ? 1 : 0);
-    // m == 0: Auto (independent map when navigating, otherwise main-screen mirror)
-    if(mapLive) return 1;
-    if(hasMirror) return 2;
-    return 0;
+    if(shared::area) shared::area->mirrorWanted=(m==1 || m==2) ? m : 0u;
+    if(m==1 || m==2) return hasMirror ? 2 : (mapLive ? 1 : 0);
+    return mapLive ? 1 : 0;
 }
 static U draw() {
     HANDLE g=LoadLibraryW(L"GraphicsLib.dll"),e=LoadLibraryW(L"libEGL.dll"),s=LoadLibraryW(L"libGLESv2.dll");

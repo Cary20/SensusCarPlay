@@ -134,7 +134,8 @@ public:
     if(!shared::area) return;
     const unsigned ov=shared::area->dimOverride;
     const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-    const unsigned next=cur==0 ? 2 : cur==2 ? 1 : 0;
+    const unsigned next=(cur+1)%3;
+    shared::area->dimMode=next;
     shared::area->dimOverride=0x80u|next;
     ihu_log(L"[host] DIM mode double-tap switched to %u",next);
   }
@@ -228,17 +229,27 @@ public:
   }
   // The picture of the middle screen: on the whole screen only. It is drawn over everything, also over the tile's button.
   DWORD mirrorAt=0;
-  void pushMirror() {
+  void pushMirror(unsigned mode) {
     const DWORD now=GetTickCount();
     if((int)(now-mirrorAt)<80) return;
-    if(!shared::mirror || !shared::area || !shared::area->mirrorWanted) return;
+    if(!shared::mirror || !shared::area || !mode) return;
     const hw::U vw=hw::motion.vw, vh=hw::motion.vh;
     if(vw<640 || vh<720 || !hw::motion.active.get()) return;
     mirrorAt=now;
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
-    // Crop CarPlay NowPlaying music core (removes top < / playlist bar and bottom dock)
-    const unsigned cx=(vw*24/748)&~1u, cw=(vw*700/748)&~1u;
-    const unsigned cy=(vh*90/856)&~1u, ch=(vh*512/856)&~1u;
+    unsigned cx,cw,cy,ch;
+    if(mode==2) {
+      cx=(vw*96/748)&~1u; cw=(vw*640/748)&~1u;
+      cy=(vh*200/856)&~1u; ch=(vh*458/856)&~1u;
+    } else {
+      cx=(vw*24/748)&~1u; cw=(vw*700/748)&~1u;
+      cy=(vh*90/856)&~1u; ch=(vh*512/856)&~1u;
+    }
+    if(cx>=vw) cx=0;
+    if(cy>=vh) cy=0;
+    if(cx+cw>vw) cw=(vw-cx)&~1u;
+    if(cy+ch>vh) ch=(vh-cy)&~1u;
+    if(cw<16 || ch<16) return;
     const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
     unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
     for(unsigned y=0;y<mh;y++) {
@@ -261,11 +272,12 @@ public:
   }
   void watch() {
     const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
-    const bool wantDec=on || (shared::area && shared::area->mirrorWanted && shared::area->status.now && !hw::ended.get() && !hw::broken.get());
+    const unsigned wantMir=(shared::area && shared::area->status.now && !hw::ended.get() && !hw::broken.get()) ? shared::area->mirrorWanted : 0u;
+    const bool wantDec=on || wantMir!=0;
     if(on!=(watching.get()!=0)) { watching.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
     hw::motion.takes.put(wantDec);
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
-    if(wantDec && hw::motion.active.get()) { pushMirror(); if(!on && hw::motion.ready.get()) hw::motion.ready.put(0); }
+    if(wantMir && hw::motion.active.get()) { pushMirror(wantMir); if(!on && hw::motion.ready.get()) hw::motion.ready.put(0); }
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
     if(bad!=mainError) { mainError=bad; set("mainError",bad); }
   }
