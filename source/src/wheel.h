@@ -40,19 +40,11 @@ static void find() {
     if(lookAt && (int)(t-lookAt)<3000) return;
     lookAt=t|1;
     if(!list && !(list=memory(L"UI_FUNCDB_SHAREDINFO_MEMORY"))) return;
-    static bool probedServices=false;
     int found=-1;
     for(int i=0,n=(int)list[0x80/4];i<n && i<40;i++) {
         const volatile WORD *w=(const volatile WORD*)list+(0x88+128*i)/2;
-        if(!probedServices) {
-            wchar_t svc[64]; int k=0;
-            for(;k<63 && w[k];k++) svc[k]=(wchar_t)w[k];
-            svc[k]=0;
-            ihu_log(L"[probe] funcdb[%d]=%s",i,svc);
-        }
         if(w[0]=='D' && w[1]=='I' && w[2]=='P' && w[3]=='O' && !w[4]) found=i;
     }
-    probedServices=true;
     if(found<0 || found==at) return;
     wchar_t name[48];
     wsprintfW(name,L"UI_FUNCDB_QUEUE_FUNCTION_%02d",found);
@@ -62,38 +54,12 @@ static void find() {
     last=read();                         // what was asked before we came is not for us
     ihu_log(L"[wheel] what the radio tells its own CarPlay can be read along, number %d",found);
 }
-static unsigned playTapAt;
-static bool playPending,playDoubleHandled;
-static void switchDim() {
-    if(!shared::area) return;
-    const unsigned ov=shared::area->dimOverride;
-    const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-    const unsigned next=cur==0 ? 2 : cur==2 ? 1 : 0;
-    shared::area->dimOverride=0x80u|next;
-    ihu_log(L"[wheel] DIM mode double-tap switched to %u",next);
-}
 static void button(unsigned kind,unsigned press) {
     // 3 play or pause, 4 next, 5 previous, as shared::press has them
     const unsigned key=kind==0 ? 4 : kind==1 ? 5 : kind==2 ? 3 : 0;
     if(told++<100) ihu_log(L"[wheel] button %u, %s",kind,press==0 ? L"down" : press==1 ? L"held" : L"up");
     if(!key || press>2) return;
     const unsigned t=GetTickCount();
-    if(kind==2) {
-        if(press==0) {
-            if(playPending && (int)(t-playTapAt)<=380) {
-                playPending=false;
-                playDoubleHandled=true;
-                switchDim();
-            } else {
-                playDoubleHandled=false;
-            }
-            held=kind; heldAt=t; return;
-        }
-        if(press==1) { held=kind; heldAt=t; return; }
-        if(playDoubleHandled) { playDoubleHandled=false; }
-        else { playPending=true; playTapAt=t; }
-        held=Nothing; heldAt=t; return;
-    }
     // The end of the press that was told already? While it is held that is said again and again.
     const bool same=held==kind && t-heldAt<Tap;
     if(press==1) { if(held==kind) heldAt=t; return; }
@@ -102,10 +68,6 @@ static void button(unsigned kind,unsigned press) {
     if(now) shared::press(key);
 }
 static void step() {
-    if(playPending && (int)(GetTickCount()-playTapAt)>380) {
-        playPending=false;
-        shared::press(3);
-    }
     if(!queue) return;
     unsigned written=queue[1];
     // A button's question that is just being written: its values follow at once

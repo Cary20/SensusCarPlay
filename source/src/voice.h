@@ -7,6 +7,8 @@
 namespace voice {
 using shared::area; using shared::Sound;
 struct Format { WORD tag,channels; DWORD rate,bytes; WORD block,bits,extra; };
+// The driver of the output for media refuses a buffer that does not begin at a multiple of four (error 11): then there is no music at all.
+// The compiler promises only two for samples, and any change elsewhere moves them. So each buffer says it itself.
 struct Header { char *data; DWORD length,recorded,user,flags,loops; Header *next; DWORD reserved; };
 enum : unsigned { Done=1, Frames=480, Buffers=6, MicSamples=480, MicBuffers=6 };
 static HANDLE core;
@@ -61,6 +63,20 @@ static bool wanted;                                       // the phone plays, an
 // Music too when the radio can be asked for CarPlay as its source (route.h), or once the car has refused us its sound:
 // after the driver has chosen the radio it does so until it starts anew.
 static bool lendable() { const Sound &s=area->sound[0]; return lendNew && s.on && (s.kind!=1 || ((refused || area->routed) && wanted)) && (s.call || !ours) && lent::ready(); }
+// When something was last heard of the directions: their stream begins before the voice and stays after it.
+static unsigned voiceAt,voiceScanned,voiceTurn;
+enum : int { VoiceEnd=400, DuckMost=20000 };
+static bool voiceHeard() { return voiceAt && (int)(GetTickCount()-voiceAt)<VoiceEnd; }
+// The phone wants quiet for a voice. Not for ever: its word that it is over may be lost.
+static bool ducked() { const unsigned d=area->duck; return d && (int)(GetTickCount()-d)<DuckMost; }
+static bool voiceNow() { return voiceHeard() || (ducked() && area->sound[1].on); }
+static void scanVoice() {
+    Sound &s=area->sound[1];
+    const unsigned in=__atomic_load_n(&s.in,__ATOMIC_ACQUIRE);
+    if(voiceTurn!=s.turn) { voiceTurn=s.turn; voiceScanned=s.out; }
+    if(in-voiceScanned>Sound::Size) voiceScanned=in-Sound::Size;
+    for(;voiceScanned!=in;voiceScanned++) { const int v=s.data[voiceScanned%Sound::Size]; if(v>400 || v<-400) voiceAt=GetTickCount()|1; }
+}
 // Looks at what has come, before it is played
 static void scan() {
     Sound &s=area->sound[0];
@@ -84,7 +100,8 @@ static unsigned part=Frames;                              // of the output's sam
 // Adds a stream to the mix, brought to the output's rate. It starts with 80 ms in hand, and again after a gap.
 static bool add(int i,int *mix,unsigned rate,int loud) {
     Sound &s=area->sound[i]; Play &p=plays[i];
-    if(p.turn!=s.turn) { p.turn=s.turn; p.on=p.trimmed=false; p.pos=0; }
+    // One sample is always left over (below). After mono that is half of a pair: left and right would be changed over
+    if(p.turn!=s.turn) { p.turn=s.turn; p.on=p.trimmed=false; p.pos=0; if(s.channels==2 && ((__atomic_load_n(&s.in,__ATOMIC_ACQUIRE)-s.out)&1)) __atomic_store_n(&s.out,s.out+1,__ATOMIC_RELEASE); }
     const unsigned c=s.channels,from=s.rate;
     unsigned have=waiting(i);
     if(p.in!=s.in) { p.in=s.in; p.came=GetTickCount(); }
@@ -114,9 +131,9 @@ static bool add(int i,int *mix,unsigned rate,int loud) {
 static void fill(short *out,unsigned rate) {
     static int mix[Frames*2];
     memset(mix,0,sizeof mix);
-    const bool voice=add(1,mix,rate,256);
+    add(1,mix,rate,256);
     const int low=area->sound[0].kind==1 ? 90 : 256;      // music is softer while somebody speaks
-    if(voice) level=level>low+16 ? level-16 : low; else level=level<252 ? level+4 : 256;
+    if(voiceNow()) level=level>low+16 ? level-16 : low; else level=level<252 ? level+4 : 256;
     add(0,mix,rate,level);
     for(unsigned i=0;i<part*2;i++) out[i]=(short)(mix[i]>32767 ? 32767 : mix[i]<-32768 ? -32768 : mix[i]);
 }
@@ -127,7 +144,7 @@ static void look() {
     if(s.turn!=turnSeen) {
         loudAt=0; loudest=0; scanned=s.in; busy=apartFailed=false; callNew=s.call!=0; lendNew=true;
         __atomic_store_n(&turnSeen,s.turn,__ATOMIC_RELEASE); wanted=true; ihu_log(L"[sound] the phone plays: kind %u, %u Hz, %u channels",s.kind,s.rate,s.channels); }
-    scan();
+    scan(); scanVoice();
     if(!s.on && wanted) { wanted=false; if(s.kind==2) ihu_log(L"[talk] over; the loudest from the phone %u",loudest); ihu_log(L"[sound] the phone stops; gaps %u, cuts %u",area->gaps,area->cuts); }
 }
 // Is the car in a call of its own? Then it keeps its second output.
@@ -168,9 +185,10 @@ static unsigned named(const wchar_t *what) {
     told=true;
     return found;
 }
+static unsigned silent=20000;                             // ms without anything from the phone: the receiver may have gone
 // On the car's main output, or on the one for spoken directions over the radio. False: it does not work.
 static bool playOn(int type) {
-    static short samples[Buffers][Frames*2]; static Header header[Buffers];
+    alignas(64) static short samples[Buffers][Frames*2]; static Header header[Buffers];
     static const DWORD tries[]={48000,44100};
     HANDLE out=0; int e=0; unsigned k=0,written=0,asked=GetTickCount(),idle=asked; bool good=true;
     const bool main=type==4,call=apart();
@@ -187,6 +205,9 @@ static bool playOn(int type) {
         if(call) { if(!apart()) break; }
         else if(main) {
             if(apart() || lendable()) break;
+            // Its stream has ended long ago. Asking on every second would keep the radio quiet
+            if(area->sound[0].on || waiting(1)>1) idle=GetTickCount();
+            if(GetTickCount()-idle>silent) break;
             if(!ours) break;                              // asking now would take it back from whoever has just got it
             if(GetTickCount()-asked>1000) { ask(resources); asked=GetTickCount(); if(!ours) break; }
         } else {
@@ -207,7 +228,6 @@ done:
     return good;
 }
 // A call, the assistant or a short sound, while the radio holds its own back (lent.h)
-static unsigned silent=20000;
 // Until the car's Bluetooth has let go of the phone it may keep the output for voices. The answer can be missed: then it is not waited for longer
 enum : unsigned { LetGoMost=2500 };
 static bool letGo() { const unsigned l=area->letting; return !l || (int)(GetTickCount()-l)>=(int)LetGoMost; }
@@ -234,7 +254,7 @@ static void askBack() { ihu_log(L"[lent] the radio has given the sound to source
 // Music on the output for media, as the radio's own CarPlay plays it: DiPOAdapter.dll takes "Compress Audio Output" for music and "RG Output",
 // the one for directions, for short sounds only. The radio is asked for nothing but CarPlay as its source (route.h).
 // old: the driver wants the way before 1.0.7. mediaBad: the output took nothing although CarPlay was the source
-enum : unsigned { SourceMost=4000 };
+enum : unsigned { SourceMost=2000 };
 static volatile bool old;
 static bool mediaBad;
 static bool carPlays() { return (area->source&255)==0x5d; }
@@ -244,7 +264,7 @@ static bool mediaReady(unsigned turn) {
     return true;
 }
 static bool playLent() {
-    static short samples[Buffers][Frames*2],mixed[Frames*2]; static Header header[Buffers];
+    alignas(64) static short samples[Buffers][Frames*2],mixed[Frames*2]; static Header header[Buffers];
     Sound &s=area->sound[0];
     const unsigned turn=turnSeen,kind=s.call ? lent::Phone : s.kind==2 ? lent::Speech : lent::Other;
     lendNew=false;
@@ -268,10 +288,10 @@ static bool playLent() {
 next:
     for(;k<3;k++) {
         e=wOpen(&out,d,&tries[k],0,0,0);
-        for(int n=0;e==4 && (s.call || media) && n<20 && turnSeen==turn && s.on;n++) { Sleep(100); e=wOpen(&out,d,&tries[k],0,0,0); look(); }      // 4: another still has it; the radio's own CarPlay waits for it, too
+        for(int n=0;e==4 && (s.call || media) && n<10 && turnSeen==turn && s.on;n++) { Sleep(100); e=wOpen(&out,d,&tries[k],0,0,0); look(); }      // 4: another still has it; the radio's own CarPlay waits for it, too
         ihu_log(L"[lent] output %d at %u Hz, %u channels: %d (0 is good)",(int)d,tries[k].rate,tries[k].channels,e); if(!e) break;
     }
-    if(e) { if(second!=~0u && d!=second) { if(media) { media=false; if(!lent::start(kind)) return false; } d=second; k=0; goto next; } lent::stop(); return false; }
+    if(e) { if(second!=~0u && d!=second) { if(media) { media=false; mediaBad=true; if(!lent::start(kind)) return false; } d=second; k=0; goto next; } lent::stop(); return false; }
     c=tries[k].channels; rate=tries[k].rate;
     part=s.call ? rate/100 : (unsigned)Frames;            // short ones for a call: nobody likes to be answered late
     good=true; stuck=false; written=0;
@@ -305,20 +325,11 @@ next:
         if(now-came>silent) { ihu_log(L"[lent] nothing comes from the phone"); wanted=false; break; }
         if(!(*flags&Done)) { Sleep(3); i=(i+Buffers-1)%Buffers; continue; }
         fill(mixed,rate);
-        if(s.kind==1) {
-            unsigned sum=0,cnt=0;
-            for(unsigned n=0;n<part*2;n+=16) { int v=mixed[n]; if(v<0) v=-v; sum+=(unsigned)v; ++cnt; }
-            unsigned lvl=cnt ? (sum/cnt)*1000/12000 : 0;
-            if(lvl>1000) lvl=1000;
-            const unsigned prev=area->audioLevel;
-            __atomic_store_n(&area->audioLevel,(prev*2+lvl*3)/5,__ATOMIC_RELEASE);
-        }
         for(unsigned n=0;n<part;n++) if(c==2) { samples[i][2*n]=mixed[2*n]; samples[i][2*n+1]=mixed[2*n+1]; } else samples[i][n]=(short)((mixed[2*n]+mixed[2*n+1])/2);
         *flags&=~(DWORD)Done;
         if((e=wWrite(out,&header[i],sizeof(Header)))) { ihu_log(L"[lent] writing: %d",e); good=false; break; }
         ++written;
     }
-    if(s.kind==1) __atomic_store_n(&area->audioLevel,0,__ATOMIC_RELEASE);
     // What is still in the buffers is the end of a word.
     if(good && !(media && !carPlays())) for(auto &h:header) { const unsigned t=GetTickCount(); while(!(*(volatile DWORD*)&h.flags&Done) && GetTickCount()-t<200) Sleep(3); }
     wReset(out);
@@ -326,14 +337,63 @@ next:
     wClose(out); part=Frames;
     // This output takes nothing: the other one, while the radio still holds back.
     if(stuck && second!=~0u && d!=second && turnSeen==turn && s.on) {
-        if(media) { media=false; if(!lent::start(kind)) return false; }
+        if(media) { media=false; mediaBad=true; if(!lent::start(kind)) return false; }
         d=second; k=0; out=0; ihu_log(L"[lent] the other output is tried"); goto next;
     }
     lent::stop();
-    if(s.kind==1) __atomic_store_n(&area->audioLevel,0,__ATOMIC_RELEASE);
     ihu_log(L"[lent] over after %u parts, the car's sound is %s",written,ours ? L"ours" : L"another's");
     return good;
 }
+// Directions while the car plays something of its own, the way of the radio's own CarPlay: it asks for a notice (lent.h), says to how many
+// decibels the radio is to turn the rest down, and speaks on "RG Output2". The second output (playOn) makes the radio silent instead; it is
+// for cars where this way has failed twice.
+static unsigned noticeFails;
+static bool noticeWorks() { return noticeFails<2 && lent::ready(); }
+static bool playNotice() {
+    alignas(64) static short samples[Buffers][Frames*2]; static Header header[Buffers];
+    const unsigned d=named(L"RG Output2");
+    // As the phone has said; if it has not, about a third, as with its own music
+    const bool told=ducked() && area->duckTo<=0;
+    lent::level=told ? area->duckTo : -10; lent::within=told && area->duckMs ? area->duckMs : 300;
+    ihu_log(L"[voice] the rest is to go to %d dB within %u ms",lent::level,lent::within);
+    if(d==~0u || !lent::start(lent::Notice)) { ++noticeFails; return false; }
+    static const DWORD tries[]={44100,48000};
+    HANDLE out=0; int e=1; unsigned k=0,written=0,idle=GetTickCount(); bool good=true;
+    for(;k<2;k++) { const Format f={1,2,tries[k],tries[k]*4,4,16,0}; e=wOpen(&out,d,&f,0,0,0); ihu_log(L"[voice] directions on output %u at %u Hz: %d (0 is good)",d,tries[k],e); if(!e) break; }
+    if(e) { ++noticeFails; lent::stop(); return false; }
+    for(unsigned i=0;i<Buffers;i++) { header[i]=Header{}; header[i].data=(char*)samples[i]; header[i].length=Frames*4; if((e=wPrepare(out,&header[i],sizeof(Header)))) { ihu_log(L"[voice] buffer: %d",e); good=false; } header[i].flags|=Done; }
+    for(unsigned i=0;good;i=(i+1)%Buffers) {
+        volatile DWORD *flags=&header[i].flags;
+        const unsigned t=GetTickCount();
+        while(!(*flags&Done) && good) { if(GetTickCount()-t>1000) { ihu_log(L"[voice] the output has stopped taking anything"); good=false; } else Sleep(3); }
+        if(!good) break;
+        look();
+        if(ours || wanted || lendable()) break;           // the phone plays something else now, with the voice in it
+        if(voiceHeard() || ducked()) idle=GetTickCount();
+        if((int)(GetTickCount()-idle)>300) break;         // nobody speaks any more: the radio may go on
+        fill(samples[i],tries[k]);
+        *flags&=~(DWORD)Done;
+        if((e=wWrite(out,&header[i],sizeof(Header)))) { ihu_log(L"[voice] writing: %d",e); good=false; break; }
+        ++written;
+    }
+    if(good) for(auto &h:header) { const unsigned t=GetTickCount(); while(!(*(volatile DWORD*)&h.flags&Done) && GetTickCount()-t<200) Sleep(3); }
+    wReset(out);
+    for(auto &h:header) wUnprepare(out,&h,sizeof(Header));
+    wClose(out);
+    lent::stop();
+    if(good) noticeFails=0; else ++noticeFails;
+    ihu_log(L"[voice] over after %u parts",written);
+    return good;
+}
+// True: it is seen to. While nobody speaks nothing is asked for, and only the last tenth of a second is kept.
+static bool directions() {
+    if(!noticeWorks()) return false;
+    if(voiceNow()) return playNotice();
+    Sound &s=area->sound[1]; const unsigned c=s.channels ? s.channels : 1,have=waiting(1),keep=s.rate/10;
+    if(have>keep) __atomic_store_n(&s.out,s.out+(have-keep)*c,__ATOMIC_RELEASE);
+    return true;
+}
+enum : unsigned { FailedRest=10000 };
 static volatile int again;                                // the driver has pressed a button for the phone: ask anew
 // Asks for the main sound. In the car it was given once and then refused for good, after another source had had it or
 // from the start (0.8.1, 0.10.0). So a refused one is asked for in other ways: after telling that we have stopped,
@@ -355,7 +415,9 @@ static DWORD run(void*) {
     core=LoadLibraryW(L"coredll.dll");
     const bool can=(take(wOpen,core,L"waveOutOpen")&take(wClose,core,L"waveOutClose")&take(wPrepare,core,L"waveOutPrepareHeader")&take(wUnprepare,core,L"waveOutUnprepareHeader")&take(wWrite,core,L"waveOutWrite")&take(wReset,core,L"waveOutReset")) && findOwner();
     if(!can) { ihu_log(L"[sound] no way to the car's sound"); area->soundError=1; return 0; }
-    unsigned failed=0,asks=0,askedAt=0,pressed=area->keys;
+    area->soundError=0;
+    if(area->borrowed) lent::ready();                     // it is given back there
+    unsigned failed=0,failedAt=0,streams=0,asks=0,askedAt=0,pressed=area->keys;
     __atomic_store_n(&area->soundReady,1u,__ATOMIC_RELEASE);
     for(;;) {
         Sleep(20);
@@ -367,8 +429,13 @@ static DWORD run(void*) {
         check();
         if(back) { back=0; if(ours) { __atomic_store_n(&area->returned,area->returned+1,__ATOMIC_RELEASE); ihu_log(L"[sound] the car's sound is back"); } }
         if(pressed!=area->keys) { pressed=area->keys; again=1; }     // of the app or of the receiver (wheel.h)
-        if(again) { again=0; asks=0; if(!wanted && area->sound[0].on) wanted=true; }
-        if(failed>5) { drop(0); drop(1); area->soundError=2; Sleep(500); continue; }
+        if(again) { again=0; asks=0; failed=0; area->soundError=0; if(!wanted && area->sound[0].on) wanted=true; }
+        // The output may only have been busy: once more for a new stream, a button, or after a while
+        if(failed>5) {
+            if(area->soundError!=2) { area->soundError=2; failedAt=GetTickCount(); streams=turnSeen+area->sound[1].turn; ihu_log(L"[sound] the output does not work, it is left for a while"); }
+            if(streams==turnSeen+area->sound[1].turn && GetTickCount()-failedAt<FailedRest) { drop(0); drop(1); Sleep(500); continue; }
+            failed=0; area->soundError=0;
+        }
         // Every second until each way was tried, then every 2 and every 5, for a minute: the phone plays, and nobody hears it.
         if(wanted && !ours && asks<16 && (!asks || GetTickCount()-askedAt>(asks<4 ? 1000u : asks<8 ? 2000u : 5000u))) { request(++asks); askedAt=GetTickCount(); }
         if(apart()) {
@@ -377,7 +444,7 @@ static DWORD run(void*) {
         } else if(ours && (wanted || waiting(1)>1)) {
             failed=playOn(4) ? 0 : failed+1;
             if(!ours) { stopped(resources); if(wanted) { wanted=false; __atomic_store_n(&area->taken,area->taken+1,__ATOMIC_RELEASE); ihu_log(L"[sound] another source has the car's sound"); } }
-        } else if(!ours && waiting(1)>1 && askInfo) {
+        } else if(!ours && waiting(1)>1 && (wanted || !directions()) && askInfo) {
             const int r=askInfo(resources)&255; const bool got=wait(infoOurs,300);
             ihu_log(L"[sound] asked for the second output: %d, it is %s",r,got ? L"ours" : L"not ours");
             if(got) { failed=playOn(3) ? 0 : failed+1; if(infoOurs && giveInfo) giveInfo(resources); infoOurs=0; } else { Sleep(200); drop(1); }
@@ -438,7 +505,7 @@ static struct {
 enum { Unasked, Second, First, Again };
 static volatile int how;
 static bool hear() {
-    static short samples[MicBuffers][MicSamples]; static Header header[MicBuffers];
+    alignas(64) static short samples[MicBuffers][MicSamples]; static Header header[MicBuffers];
     const bool call=area->sound[0].call!=0; const unsigned turn=turnSeen,want24=area->micRate;
     heardAt=call && (want24==8000 || want24==24000) ? want24 : 16000;
     const Format f={1,1,heardAt,heardAt*2,2,16,0}; const unsigned size=heardAt/50;
