@@ -199,9 +199,8 @@ static bool drawOwn() {
         const U ds=shared::area && shared::area->dimScale<4 ? shared::area->dimScale : 2;
         static const U pct[]={88u,95u,100u,108u};
         const U sc=pct[ds];
-        const bool musicNow=shared::area && shared::area->sound[0].on && shared::area->sound[0].kind==1;
-        const bool wantMir=(dm==2) || (dm==0 && musicNow && !motion.ready.get() && (int)(GetTickCount()-lastAt.get())>3000);
-        if(shared::area) shared::area->mirrorWanted=wantMir ? 1u : 0u;
+        const U wantMir=(dm==1 || dm==2) ? dm : 0u;
+        if(shared::area) shared::area->mirrorWanted=wantMir;
         if(wantMir && shared::mirror && shared::mirror->w==shared::Mirror::MW && shared::mirror->h==shared::Mirror::MH) {
             const U mseq=__atomic_load_n(&shared::mirror->seq,__ATOMIC_ACQUIRE);
             if(mseq!=seenMirrorSeq) {

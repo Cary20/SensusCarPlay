@@ -265,7 +265,7 @@ public:
     set("tileVideo",tile);
   }
   DWORD mirrorAt=0;
-  void pushMirror() {
+  void pushMirror(unsigned mode) {
     if(!shared::openMirror() || !hw::motion.active.get()) return;
     const DWORD now=GetTickCount();
     if(now-mirrorAt<50) return;
@@ -273,8 +273,19 @@ public:
     const unsigned vw=hw::motion.vw,vh=hw::motion.vh;
     if(vw<64 || vh<64 || vw>hw::Motion::Width || vh>hw::Motion::Height) return;
     const unsigned mw=shared::Mirror::MW,mh=shared::Mirror::MH;
-    const unsigned cx=(vw*24/748)&~1u,cw=(vw*700/748)&~1u;
-    const unsigned cy=(vh*90/856)&~1u,ch=(vh*512/856)&~1u;
+    unsigned cx,cw,cy,ch;
+    if(mode==2) {
+      cx=(vw*96/748)&~1u; cw=(vw*640/748)&~1u;
+      cy=(vh*200/856)&~1u; ch=(vh*458/856)&~1u;
+    } else {
+      cx=(vw*24/748)&~1u; cw=(vw*700/748)&~1u;
+      cy=(vh*90/856)&~1u; ch=(vh*512/856)&~1u;
+    }
+    if(cx>=vw) cx=0;
+    if(cy>=vh) cy=0;
+    if(cx+cw>vw) cw=(vw-cx)&~1u;
+    if(cy+ch>vh) ch=(vh-cy)&~1u;
+    if(cw<16 || ch<16) return;
     const bool useFrame=hw::motion.frame.y!=0;
     const unsigned pitch=useFrame ? hw::motion.frame.pitch : vw;
     const unsigned char *sy=useFrame ? hw::motion.frame.y : hw::motion.pixels;
@@ -303,12 +314,12 @@ public:
     const bool tile=last.state==TILE && confirmed==shared::Tile;
     const bool live=shared::area && running==1 && shown && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
     const auto video=shared::mainVideo(!live ? shared::Hidden : last.state==TILE ? shared::Tile : shared::Whole,confirmed);
-    const bool wantMir=shared::area && shared::area->mirrorWanted && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    const unsigned wantMir=(shared::area && shared::area->status.now && !hw::ended.get() && !hw::broken.get()) ? shared::area->mirrorWanted : 0u;
     // How much of the picture is shown, and what a touch at the right edge stands for. A phone without areas uses all of it
     const int across=tile || (shared::area && shared::area->status.mainWidth==shared::Canvas && shared::area->across==shared::Canvas) ? shared::Canvas : shared::MainWidth;
     if(across!=touchWide) { touchWide=across; hw::across.put(across); set("touchWide",across); }
     if(shown && (video.show && tile)!=(hw::tile.get()!=0)) position(video.show && tile);
-    hw::motion.takes.put(video.decode || wantMir);
+    hw::motion.takes.put(video.decode || wantMir!=0);
     if(video.show!=(watching.get()!=0)) {
       watching.put(video.show);
       set("playing",video.show);
@@ -316,7 +327,7 @@ public:
       ihu_log(video.show ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get());
     } else if(video.decode && hw::motion.ready.get()==hw::Motion::Fresh) view->as<QQuickWindow>()->update();
     if(wantMir && hw::motion.active.get()) {
-      pushMirror();
+      pushMirror(wantMir);
       if(!video.decode && hw::motion.ready.get()) hw::motion.ready.put(0);
     }
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);

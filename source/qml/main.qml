@@ -15,7 +15,7 @@ Item {
     property int videoWidth: 0
     property int videoHeight: 0
     property int videoY: 0
-    property string version: "1.0.19-dim21"
+    property string version: "1.0.19-dim22"
     property int dimMode: 0
     property int dimScale: 2
     property int mainFps: 0
@@ -405,7 +405,7 @@ Item {
                 Row {
                     x: 20; y: 66; width: parent.width-40; height: 50; spacing: 10
                     Repeater {
-                        model: ["自动", "仅地图", "音乐镜像"]
+                        model: ["原生地图", "镜像音乐", "镜像地图"]
                         Rectangle {
                             width: (parent.width-20)/3; height: 50; radius: 14
                             color: dimMode===index ? "#2d2a20" : surfaceAlt
