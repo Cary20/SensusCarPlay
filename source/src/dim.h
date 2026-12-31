@@ -309,7 +309,7 @@ static void drawMirrorView(unsigned char *buf) {
         unsigned char *dst=buf+(oy+y)*W+ox;
         const unsigned char *src=sy+y*mw;
         for(int x=0;x<mw;x++) {
-            const int hx=(x<88) ? (x*256/88) : (x>=mw-88) ? ((mw-1-x)*256/88) : 256;
+            const int hx=(x<98) ? (x*256/98) : (x>=mw-98) ? ((mw-1-x)*256/98) : 256;
             const int f=(hx*vy)>>8;
             dst[x]=(unsigned char)((src[x]*f)>>8);
         }
@@ -322,7 +322,7 @@ static void drawMirrorView(unsigned char *buf) {
         unsigned char *d=duv+y*W;
         const unsigned char *s=suv+y*mw;
         for(int x=0;x<mw;x+=2) {
-            const int hx=(x<88) ? (x*256/88) : (x>=mw-88) ? ((mw-1-x)*256/88) : 256;
+            const int hx=(x<98) ? (x*256/98) : (x>=mw-98) ? ((mw-1-x)*256/98) : 256;
             const int f=(hx*vy)>>8;
             d[x]=(unsigned char)(128+((((int)s[x]-128)*f)>>8));
             d[x+1]=(unsigned char)(128+((((int)s[x+1]-128)*f)>>8));
@@ -541,11 +541,16 @@ static bool drawOwn() {
     U hudAt=0,lastEff=0,seenSeq=0;
     static auto scaleTo640=[](const unsigned char *src,U sw,U sh,unsigned char *dst) {
         if(sw==W && sh==H) { memcpy(dst,src,W*H*3/2); return; }
+        const U stepX=((sw-1)<<8)/W, stepY=((sh-1)<<8)/H;
         for(U y=0;y<H;y++) {
-            const U sy=(y*sh)/H;
-            const unsigned char *row=src+sy*sw;
+            const U fy=y*stepY, y0=fy>>8, y1=y0+1<sh ? y0+1 : y0, wy=fy&255u, wy0=256u-wy;
+            const unsigned char *r0=src+y0*sw, *r1=src+y1*sw;
             unsigned char *d=dst+y*W;
-            for(U x=0;x<W;x++) d[x]=row[(x*sw)/W];
+            for(U x=0;x<W;x++) {
+                const U fx=x*stepX, x0=fx>>8, x1=x0+1<sw ? x0+1 : x0, wx=fx&255u, wx0=256u-wx;
+                const U p00=r0[x0]*wx0+r0[x1]*wx, p10=r1[x0]*wx0+r1[x1]*wx;
+                d[x]=(unsigned char)((p00*wy0+p10*wy)>>16);
+            }
         }
         const U sh2=sh/2,H2=H/2;
         const unsigned char *suv=src+sw*sh;

@@ -237,11 +237,11 @@ public:
     if(vw<640 || vh<720 || !hw::motion.active.get()) return;
     mirrorAt=now;
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
-    const unsigned side=88, safeW=464;
+    const unsigned side=98, safeW=444;
     unsigned cx,cw,cy,ch;
     if(mode==2) {
       cx=0; cw=(vw*744/748)&~1u;
-      cy=(vh*26/856)&~1u; ch=(vh*608/856)&~1u;
+      cy=(vh*22/856)&~1u; ch=(vh*608/856)&~1u;
     } else {
       cx=(vw*92/748)&~1u; cw=(vw*644/748)&~1u;
       cy=(vh*65/856)&~1u; ch=(vh*555/856)&~1u;
@@ -253,13 +253,19 @@ public:
     if(cw<16 || ch<16) return;
     const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
     unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
+    const unsigned stepX=((cw-1)<<8)/safeW, stepY=((ch-1)<<8)/mh;
     for(unsigned y=0;y<mh;y++) {
-      const unsigned syy=cy+(y*ch)/mh;
-      const unsigned char *row=sy+syy*vw+cx;
+      const unsigned fy=y*stepY, y0=cy+(fy>>8), y1=y0+1<vh ? y0+1 : y0, wy=fy&255u, wy0=256u-wy;
+      const unsigned char *r0=sy+y0*vw+cx, *r1=sy+y1*vw+cx;
       unsigned char *dst=dy+y*mw;
-      const unsigned char leftPx=row[0], rightPx=row[cw-1];
+      const unsigned char leftPx=r0[0], rightPx=r0[cw-1];
       for(unsigned x=0;x<side;x++) dst[x]=leftPx;
-      for(unsigned x=0;x<safeW;x++) dst[side+x]=row[(x*cw)/safeW];
+      for(unsigned x=0;x<safeW;x++) {
+        const unsigned fx=x*stepX, x0=fx>>8, x1=x0+1<cw ? x0+1 : x0, wx=fx&255u, wx0=256u-wx;
+        const unsigned p00=r0[x0]*wx0+r0[x1]*wx;
+        const unsigned p10=r1[x0]*wx0+r1[x1]*wx;
+        dst[side+x]=(unsigned char)((p00*wy0+p10*wy)>>16);
+      }
       for(unsigned x=side+safeW;x<mw;x++) dst[x]=rightPx;
     }
     for(unsigned y=0;y<mh/2;y++) {
