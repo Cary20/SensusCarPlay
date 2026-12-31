@@ -308,8 +308,16 @@ static void drawMirrorView(unsigned char *buf) {
     const unsigned char *suv=sy+mw*mh;
     unsigned char *duv=buf+W*H+(oy/2)*W+ox;
     for(int y=0;y<mh/2;y++) memcpy(duv+y*W,suv+y*mw,(size_t)mw);
-    // Clean rounded corners (r=18) so it sits like an OEM widget between the gauges
-    const int r=18;
+    // Audi Virtual Cockpit style rounded card (r=20) with subtle 1px glass border
+    const int r=20;
+    for(int x=ox+r;x<ox+mw-r;x++) {
+        buf[oy*W+x]=(unsigned char)((buf[oy*W+x]*2+130)/3);
+        buf[(oy+mh-1)*W+x]=(unsigned char)((buf[(oy+mh-1)*W+x]*2+95)/3);
+    }
+    for(int y=oy+r;y<oy+mh-r;y++) {
+        buf[y*W+ox]=(unsigned char)((buf[y*W+ox]*2+110)/3);
+        buf[y*W+ox+mw-1]=(unsigned char)((buf[y*W+ox+mw-1]*2+110)/3);
+    }
     for(int dy=0;dy<r;dy++) {
         for(int dx=0;dx<r;dx++) {
             const float dist=fSqrt((float)((r-dx)*(r-dx)+(r-dy)*(r-dy)));
@@ -323,6 +331,11 @@ static void drawMirrorView(unsigned char *buf) {
                         buf[W*H+(ys[yi]/2)*W+xs[xi]+1]=128;
                     }
                 }
+            } else if(dist>(float)(r-1)) {
+                const int xs[2]={ox+dx, ox+mw-1-dx};
+                const int ys[2]={oy+dy, oy+mh-1-dy};
+                for(int yi=0;yi<2;yi++) for(int xi=0;xi<2;xi++)
+                    buf[ys[yi]*W+xs[xi]]=(unsigned char)((buf[ys[yi]*W+xs[xi]]*2+120)/3);
             }
         }
     }
@@ -537,10 +550,31 @@ static bool drawOwn() {
     static unsigned char lastMap[W*H*3/2];
     static bool hasLastMap=false;
     U hudAt=0,lastEff=0,seenSeq=0;
+    static auto scaleTo640=[](const unsigned char *src,U sw,U sh,unsigned char *dst) {
+        if(sw==W && sh==H) { memcpy(dst,src,W*H*3/2); return; }
+        for(U y=0;y<H;y++) {
+            const U sy=(y*sh)/H;
+            const unsigned char *row=src+sy*sw;
+            unsigned char *d=dst+y*W;
+            for(U x=0;x<W;x++) d[x]=row[(x*sw)/W];
+        }
+        const U sh2=sh/2,H2=H/2;
+        const unsigned char *suv=src+sw*sh;
+        unsigned char *duv=dst+W*H;
+        for(U y=0;y<H2;y++) {
+            const U sy=(y*sh2)/H2;
+            const unsigned char *row=suv+sy*sw;
+            unsigned char *d=duv+y*W;
+            for(U x=0;x<W;x+=2) {
+                const U sx=((x*sw)/W)&~1u;
+                d[x]=row[sx]; d[x+1]=row[sx+1];
+            }
+        }
+    };
     while(good && !finished) {
         const bool fresh=motion.ready.get();
         const U now=GetTickCount();
-        if(fresh && motion.vw==W && motion.vh==H) { memcpy(lastMap,motion.pixels,sizeof lastMap); hasLastMap=true; }
+        if(fresh && motion.vw>=W && motion.vh>=H) { scaleTo640(motion.pixels,motion.vw,motion.vh,lastMap); hasLastMap=true; }
         const U la=lastAt.get();
         const bool mapLive=la && (int)(now-la)<=(int)Quiet;
         const U mseq=shared::mirror ? __atomic_load_n(&shared::mirror->seq,__ATOMIC_ACQUIRE) : 0;
@@ -576,7 +610,7 @@ static bool drawOwn() {
             continue;
         }
         lastEff=1;
-        good=plane::draw(motion.pixels,motion.vw,motion.vh,Top,Lines);
+        good=plane::draw(hasLastMap ? lastMap : motion.pixels,W,H,Top,Lines);
         motion.ready.put(0);
         if(good) { ++drawn; own=1; }
     }

@@ -33,7 +33,7 @@ struct Area {
     unsigned mirrorWanted;                               // 1 when DIM wants main-screen mirror frames
 };
 struct Mirror {
-    enum : unsigned { MW=464, MH=332 };
+    enum : unsigned { MW=432, MH=328 };
     unsigned seq,w,h;
     unsigned char data[MW*MH*3/2];
 };
