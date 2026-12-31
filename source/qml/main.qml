@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim24"
+    property string version: "1.0.16-dim25"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -159,8 +159,13 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: "#9a09090b"
             visible: !big || !now || !!mainError || page>0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: settings ? "#ee09090b" : "#cc09090b" }
+                GradientStop { position: 0.35; color: settings ? "#d809090b" : "#2409090b" }
+                GradientStop { position: 0.72; color: settings ? "#d809090b" : "#1809090b" }
+                GradientStop { position: 1.0; color: settings ? "#ee09090b" : "#cc09090b" }
+            }
         }
         Item {
             visible: big
@@ -214,7 +219,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width; height: 46; spacing: 8
                 Repeater {
-                    model: ["自动", "仅地图", "同屏镜像"]
+                    model: ["原生地图", "镜像音乐", "镜像地图"]
                     delegate: Rectangle {
                         width: (parent.width-16)/3; height: 46; radius: 14
                         color: dimMode===index ? "#2d2a20" : "#222227"
@@ -229,23 +234,16 @@ Item {
         Item {
             visible: big && page===0
             anchors.fill: parent
-            Image {
-                id: illustration
-                anchors.horizontalCenter: parent.horizontalCenter
-                // Leave room for multiline diagnostics without moving the button.
-                y: Math.min(Math.round(parent.height*0.19), connectButton.y-illustration.height-heading.height-instructions.height-84)
-                source: "devices.png"
-            }
             Text {
                 id: heading
-                anchors.horizontalCenter: parent.horizontalCenter; y: illustration.y+illustration.height+42
-                color: "white"; font.pixelSize: 46; font.bold: true; text: headline
+                anchors.horizontalCenter: parent.horizontalCenter; y: 126
+                color: "white"; font.pixelSize: 48; font.bold: true; text: headline
             }
             Text {
                 id: instructions; objectName: "words"
                 anchors.horizontalCenter: parent.horizontalCenter; y: heading.y+heading.height+14
                 width: parent.width-88; horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap; font.pixelSize: 27
+                wrapMode: Text.WordWrap; font.pixelSize: 26
                 color: failed ? warning : secondary; text: words
             }
             Rectangle {
