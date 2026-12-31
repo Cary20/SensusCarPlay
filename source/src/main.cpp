@@ -241,7 +241,7 @@ public:
     unsigned cx,cw,cy,ch;
     if(mode==2) {
       cx=0; cw=(vw*744/748)&~1u;
-      cy=(vh*44/856)&~1u; ch=(vh*608/856)&~1u;
+      cy=(vh*26/856)&~1u; ch=(vh*608/856)&~1u;
     } else {
       cx=(vw*92/748)&~1u; cw=(vw*644/748)&~1u;
       cy=(vh*65/856)&~1u; ch=(vh*555/856)&~1u;

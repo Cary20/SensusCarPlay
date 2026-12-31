@@ -305,7 +305,7 @@ static void drawMirrorView(unsigned char *buf) {
     const int ox=(W-mw)/2, oy=Top+(int)(Lines-mh)/2;
     const unsigned char *sy=shared::mirror->data;
     for(int y=0;y<mh;y++) {
-        const int vy=(y<14) ? (y+1)*256/15 : (y>=mh-14) ? (mh-y)*256/15 : 256;
+        const int vy=(y<6) ? (y+1)*256/7 : (y>=mh-12) ? (mh-y)*256/13 : 256;
         unsigned char *dst=buf+(oy+y)*W+ox;
         const unsigned char *src=sy+y*mw;
         for(int x=0;x<mw;x++) {
@@ -318,7 +318,7 @@ static void drawMirrorView(unsigned char *buf) {
     unsigned char *duv=buf+W*H+(oy/2)*W+ox;
     for(int y=0;y<mh/2;y++) {
         const int py=y*2;
-        const int vy=(py<14) ? (py+1)*256/15 : (py>=mh-14) ? (mh-py)*256/15 : 256;
+        const int vy=(py<6) ? (py+1)*256/7 : (py>=mh-12) ? (mh-py)*256/13 : 256;
         unsigned char *d=duv+y*W;
         const unsigned char *s=suv+y*mw;
         for(int x=0;x<mw;x+=2) {
