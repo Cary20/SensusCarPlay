@@ -239,8 +239,8 @@ public:
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
     unsigned cx,cw,cy,ch;
     if(mode==2) {
-      cx=(vw*84/748)&~1u; cw=(vw*656/748)&~1u;
-      cy=(vh*52/856)&~1u; ch=(vh*524/856)&~1u;
+      cx=(vw*8/748)&~1u; cw=(vw*732/748)&~1u;
+      cy=(vh*48/856)&~1u; ch=(vh*584/856)&~1u;
     } else {
       cx=(vw*88/748)&~1u; cw=(vw*648/748)&~1u;
       cy=(vh*72/856)&~1u; ch=(vh*518/856)&~1u;
