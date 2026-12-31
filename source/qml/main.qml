@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim32"
+    property string version: "1.0.16-dim33"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -110,6 +110,7 @@ Item {
     property int autoFailed: 0                           // 1 it could not be changed, 2 it went off by itself
     property bool big: !!full || !nativeHost
     property int page: 0                                 // 0 the first screen, 1 settings, 2 test
+    onPageChanged: root.probe(page>0 ? 16 : 15)
     property bool settings: big && page>0
     onNowChanged: if(now) page=0                         // when the phone has gone, the first screen is there again
     property string words: libraries && running!==1 && blue!==1 ? libraryGuide : blue ? blueGuide : guide
@@ -205,13 +206,27 @@ Item {
                 text: banner && now && !mainError && !blue ? "已连接 · 轻触进入全屏" :
                       running || blue || libraries ? words : "轻触进入全屏 CarPlay"
             }
-            Rectangle {
-                objectName: "wide"
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 340; height: 74; radius: 37
-                color: larger.pressed ? "#2c2d33" : "#1c1d22"
-                border.color: accent; border.width: 2
-                Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 26; font.bold: true; color: "white"; text: "全屏 VPlay" }
+                spacing: 12
+                Rectangle {
+                    objectName: "wide"
+                    width: (banner && now && !mainError && !blue) ? 236 : 340; height: 74; radius: 37
+                    color: larger.pressed ? "#2c2d33" : "#1c1d22"
+                    border.color: accent; border.width: 2
+                    Text { objectName: "wideText"; anchors.centerIn: parent; font.pixelSize: 25; font.bold: true; color: "white"; text: (banner && now && !mainError && !blue) ? "进入 CarPlay" : "全屏 VPlay" }
+                }
+                Rectangle {
+                    visible: banner && now && !mainError && !blue
+                    width: 148; height: 74; radius: 37; z: 6
+                    color: tileSetTap.pressed ? "#2c2d33" : surface
+                    border.color: "#4a4a55"; border.width: 2
+                    Text { anchors.centerIn: parent; font.pixelSize: 22; font.bold: true; color: accent; text: "VPlay 设置" }
+                    MouseArea {
+                        id: tileSetTap; anchors.fill: parent; z: 10
+                        onClicked: { page=1; root.wantsFullScreen() }
+                    }
+                }
             }
             Row {
                 z: 5
@@ -450,6 +465,7 @@ Item {
                 property var slots: ({})                 // which of the two a touch is
                 // One number for one finger: x, y, 1 down and 3 moves, and which of the two it is.
                 function tell(points,bits) {
+                    if(bits===1 && points.length>=3) { slots=({}); page=1; root.probe(16); return; }
                     for(var i=0;i<points.length;i++) {
                         var p=points[i], id=p.pointId;
                         if(slots[id]===undefined) {
@@ -469,6 +485,7 @@ Item {
                 onCanceled: tell(touchPoints,0)
             }
         }
+        onVisibleChanged: {}
         // A touch anywhere in the tile opens the whole screen, nothing else.
         MouseArea { id: larger; anchors.fill: parent; z: 3; enabled: !full && !!nativeHost; onClicked: root.wantsFullScreen() }
     }

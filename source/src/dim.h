@@ -309,7 +309,7 @@ static void drawMirrorView(unsigned char *buf) {
         unsigned char *dst=buf+(oy+y)*W+ox;
         const unsigned char *src=sy+y*mw;
         for(int x=0;x<mw;x++) {
-            const int hx=(x<98) ? (x*256/98) : (x>=mw-98) ? ((mw-1-x)*256/98) : 256;
+            const int hx=(x<104) ? (x*256/104) : (x>=mw-104) ? ((mw-1-x)*256/104) : 256;
             const int f=(hx*vy)>>8;
             dst[x]=(unsigned char)((src[x]*f)>>8);
         }
@@ -322,7 +322,7 @@ static void drawMirrorView(unsigned char *buf) {
         unsigned char *d=duv+y*W;
         const unsigned char *s=suv+y*mw;
         for(int x=0;x<mw;x+=2) {
-            const int hx=(x<98) ? (x*256/98) : (x>=mw-98) ? ((mw-1-x)*256/98) : 256;
+            const int hx=(x<104) ? (x*256/104) : (x>=mw-104) ? ((mw-1-x)*256/104) : 256;
             const int f=(hx*vy)>>8;
             d[x]=(unsigned char)(128+((((int)s[x]-128)*f)>>8));
             d[x+1]=(unsigned char)(128+((((int)s[x+1]-128)*f)>>8));

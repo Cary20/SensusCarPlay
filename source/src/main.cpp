@@ -237,11 +237,11 @@ public:
     if(vw<640 || vh<720 || !hw::motion.active.get()) return;
     mirrorAt=now;
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
-    const unsigned side=98, safeW=444;
+    const unsigned side=104, safeW=432;
     unsigned cx,cw,cy,ch;
     if(mode==2) {
       cx=0; cw=(vw*744/748)&~1u;
-      cy=(vh*22/856)&~1u; ch=(vh*608/856)&~1u;
+      cy=(vh*18/856)&~1u; ch=(vh*608/856)&~1u;
     } else {
       cx=(vw*92/748)&~1u; cw=(vw*644/748)&~1u;
       cy=(vh*65/856)&~1u; ch=(vh*555/856)&~1u;
@@ -283,8 +283,9 @@ public:
     shared::mirror->w=mw; shared::mirror->h=mh;
     __atomic_store_n(&shared::mirror->seq,shared::mirror->seq+1,__ATOMIC_RELEASE);
   }
+  bool uiOpen=false;
   void watch() {
-    const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    const bool on=!uiOpen && shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
     const unsigned wantMir=(shared::area && shared::area->status.now && !hw::ended.get() && !hw::broken.get()) ? shared::area->mirrorWanted : 0u;
     const bool wantDec=on || wantMir!=0;
     if(on!=(watching.get()!=0)) { watching.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
@@ -325,6 +326,7 @@ public:
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
+    if(what==15 || what==16) { uiOpen=(what==16); return; }
     if(what>=11 && what<=14) {
       if(shared::area) { shared::area->dimMode=(unsigned)(what-11); shared::area->dimOverride=0; seenDim=shared::area->dimMode; set("dimMode",(int)seenDim); }
       return;
