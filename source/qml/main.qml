@@ -9,8 +9,12 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim35"
-    property int dimMode: 0
+    property string version: "2.0-r1"
+    property int mapView: 0
+    property int mapSide: 1
+    property int mapEta: 0
+    property int mapZoom: 5
+    property int mapSong: 1
     property int activePane: 0
     property int nativeHost: 0
     property int running: 0
@@ -228,23 +232,6 @@ Item {
                     }
                 }
             }
-            Row {
-                z: 5
-                visible: pane.height>240
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width; height: 46; spacing: 8
-                Repeater {
-                    model: ["原生地图", "镜像音乐", "镜像地图"]
-                    delegate: Rectangle {
-                        width: (parent.width-16)/3; height: 46; radius: 14
-                        color: dimMode===index ? "#2d2a20" : "#222227"
-                        border.color: dimMode===index ? accent : "transparent"
-                        border.width: dimMode===index ? 2 : 0
-                        Text { anchors.centerIn: parent; font.pixelSize: 18; font.bold: dimMode===index; color: dimMode===index ? accent : "white"; text: modelData }
-                        MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
-                    }
-                }
-            }
         }
         Item {
             visible: big && page===0
@@ -298,14 +285,14 @@ Item {
             visible: settings
             x: 32; y: 102; width: parent.width-64; height: 72; radius: 20; color: surface
             Repeater {
-                model: 2
+                model: 3
                 Rectangle {
                     objectName: "tab"+index
-                    width: (parent.width-12)/2; height: 62; radius: 16; x: 5+index*(width+2); y: 5
+                    width: (parent.width-14)/3; height: 62; radius: 16; x: 5+index*(width+2); y: 5
                     color: page===index+1 ? "#36363c" : tabTap.pressed ? "#28282d" : "transparent"
                     Text {
-                        anchors.centerIn: parent; font.pixelSize: 25; font.bold: page===index+1
-                        color: page===index+1 ? accent : "white"; text: index ? "诊断" : "常规"
+                        anchors.centerIn: parent; font.pixelSize: 24; font.bold: page===index+1
+                        color: page===index+1 ? accent : "white"; text: ["常规","仪表盘","诊断"][index]
                     }
                     MouseArea { id: tabTap; anchors.fill: parent; onClicked: page=index+1 }
                 }
@@ -313,7 +300,7 @@ Item {
         }
         Item {
             visible: big && page===1
-            x: 32; y: 212; width: parent.width-64; height: parent.height-212
+            x: 32; y: 206; width: parent.width-64; height: parent.height-206
             Rectangle {
                 width: parent.width; height: 100; radius: 24; color: surface
                 Text { x: 26; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 28; color: "white"; text: "随车自动启动" }
@@ -334,27 +321,8 @@ Item {
                                       "未启用：开启后接入 iPhone 将自动进入全屏 VPlay。"
             }
             Rectangle {
-                x: 0; y: 260; width: parent.width; height: 156; radius: 24; color: surface
-                Text { x: 26; y: 20; font.pixelSize: 26; color: "white"; text: "仪表盘视图" }
-                Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; font.pixelSize: 19; color: secondary; text: "连按播放键 2 次切换" }
-                Row {
-                    x: 24; y: 74; width: parent.width-48; height: 60; spacing: 12
-                    Repeater {
-                        model: ["原生地图", "镜像音乐", "镜像地图"]
-                        delegate: Rectangle {
-                            width: (parent.width-24)/3; height: 60; radius: 16
-                            color: dimMode===index ? "#2d2a20" : "#27272c"
-                            border.color: dimMode===index ? accent : "transparent"
-                            border.width: dimMode===index ? 2 : 0
-                            Text { anchors.centerIn: parent; font.pixelSize: 21; font.bold: dimMode===index; color: dimMode===index ? accent : "white"; text: modelData }
-                            MouseArea { anchors.fill: parent; onClicked: root.probe(11+index) }
-                        }
-                    }
-                }
-            }
-            Rectangle {
                 objectName: "exportLogsGeneral"
-                x: 0; y: 440; width: parent.width; height: 80; radius: 24; color: exportGenTap.pressed ? "#2c2d33" : surface
+                x: 0; y: 260; width: parent.width; height: 84; radius: 24; color: exportGenTap.pressed ? "#2c2d33" : surface
                 Text {
                     x: 26; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 25; color: "white"
                     text: "诊断日志"
@@ -373,9 +341,91 @@ Item {
                 text: "VPlay · Sensus Edition "+root.version+"\n基于开源项目 LIVI 与 SensusCarPlay 定制 (GPL-3.0)"
             }
         }
-        // ---- the test: how far it has come, and the reports
         Item {
             visible: big && page===2
+            x: 32; y: 194; width: parent.width-64; height: parent.height-194
+            Column {
+                width: parent.width; spacing: 10
+                Repeater {
+                    model: 2
+                    Rectangle {
+                        id: choice
+                        property int setting: [0,1][index]
+                        property int chosen: [mapView,mapSide][index]
+                        property var words: [["地图+指引","仅地图","仅指引"],["自动","居左","居右","居顶"]][index]
+                        property bool can: libraries!==1 && (index!==1 || mapView===0)
+                        width: parent.width; height: 108; radius: 22; color: surface; opacity: can ? 1 : 0.5
+                        Text { x: 24; y: 8; font.pixelSize: 24; color: "white"; text: ["显示内容","转向框位置"][index] }
+                        Repeater {
+                            model: choice.words.length
+                            Rectangle {
+                                objectName: "map"+choice.setting+index
+                                width: (choice.width-20-(choice.words.length-1)*8)/choice.words.length; height: 54; radius: 16
+                                x: 10+index*(width+8); y: 44
+                                color: choice.chosen===index ? "#076bdf" : pick.pressed ? "#39393d" : "#2c2c30"
+                                Text { anchors.centerIn: parent; width: parent.width-16; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 22; font.bold: choice.chosen===index; color: "white"; text: choice.words[index] }
+                                MouseArea { id: pick; anchors.fill: parent; enabled: choice.can; onClicked: root.probe(256+choice.setting*16+index) }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    objectName: "mapZoom"
+                    width: parent.width; height: 74; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "地图视野缩放" }
+                    Text {
+                        objectName: "zoomWords"
+                        anchors.right: parent.right; anchors.rightMargin: 104; width: 190; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14
+                        anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 22; color: mapZoom===5 ? secondary : "white"
+                        text: mapZoom===5 ? "标准" : mapZoom<5 ? "拉远 "+(5-mapZoom)+" 级" : "拉近 "+(mapZoom-5)+" 级"
+                    }
+                    Repeater {
+                        model: 2
+                        Rectangle {
+                            objectName: "zoom"+index
+                            width: 84; height: 54; radius: 18; y: 10; x: index ? parent.width-width-10 : parent.width-398
+                            color: zoomTap.pressed ? "#39393d" : "#2c2c30"
+                            Text { anchors.centerIn: parent; font.pixelSize: 36; color: zoomTap.enabled ? "white" : "#85858f"; text: index ? "+" : "−" }
+                            MouseArea { id: zoomTap; anchors.fill: parent; enabled: libraries!==1 && (index ? mapZoom<10 : mapZoom>0); onClicked: root.probe(256+4*16+mapZoom+(index ? 1 : -1)) }
+                        }
+                    }
+                }
+                Rectangle {
+                    objectName: "mapEta"
+                    width: parent.width; height: 74; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "到达时间" }
+                    Rectangle {
+                        anchors.right: parent.right; anchors.rightMargin: 24; y: 9; width: 98; height: 56; radius: 28
+                        color: mapEta ? positive : "#525257"
+                        Rectangle { x: mapEta ? 46 : 4; y: 4; width: 48; height: 48; radius: 24; color: "white" }
+                    }
+                    MouseArea { anchors.fill: parent; enabled: libraries!==1; onClicked: root.probe(256+2*16+(mapEta ? 0 : 1)) }
+                }
+                Rectangle {
+                    objectName: "mapSong"
+                    width: parent.width; height: 74; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "底部歌曲显示" }
+                    Repeater {
+                        model: [3,0,1]
+                        Rectangle {
+                            objectName: "map5"+modelData
+                            width: 126; height: 54; radius: 16; y: 10; x: parent.width-10-(3-index)*width-(2-index)*8
+                            color: mapSong===modelData ? "#076bdf" : songTap.pressed ? "#39393d" : "#2c2c30"
+                            Text { anchors.centerIn: parent; width: parent.width-12; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 22; font.bold: mapSong===modelData; color: "white"; text: ["关闭","切歌提示","常驻"][index] }
+                            MouseArea { id: songTap; anchors.fill: parent; enabled: libraries!==1; onClicked: root.probe(256+5*16+modelData) }
+                        }
+                    }
+                }
+                Text {
+                    objectName: "mapWords"
+                    x: 24; width: parent.width-48; wrapMode: Text.WordWrap; font.pixelSize: 19; color: secondary
+                    text: "分辨率锁定 1200×900（高清晰小箭头）。底部歌曲设置实时生效，其余选项在下次连接 iPhone 时生效（Waze 不支持缩放）。"
+                }
+            }
+        }
+        // ---- the test: how far it has come, and the reports
+        Item {
+            visible: big && page===3
             anchors.fill: parent
             Text {
                 id: help; objectName: "testGuide"

@@ -23,6 +23,7 @@ static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000E7
 #define ihu_log(text,...) ihu_log(L"%u " text,GetTickCount(),##__VA_ARGS__)
 #include "voice.h"
 #include "libraries.h"
+#include "cluster.h"
 #include "full.h"
 #undef ihu_log
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
@@ -80,7 +81,7 @@ alignas(8) static unsigned char work[projection::LiveInput::Room+projection::Que
 static projection::LiveInput input(work);
 static bool resumed=true;
 static bool never() { return false; }
-static bool mainPaused() { if(watching.get() || (shared::area && shared::area->mirrorWanted && shared::area->status.now)) return false; resumed=true; return true; }
+static bool mainPaused() { if(watching.get()) return false; resumed=true; return true; }
 static void mainWant() { shared::area->wantMain=1; }
 static const hw::Byte *mainPeek(hw::U &n,hw::U &w,hw::U &h,bool) {
   if(resumed) { resumed=false; input.attach(shared::area); mainWant(); }
@@ -129,16 +130,6 @@ public:
   // The buttons for play, next and previous come as keys, to the app that has the car's sound. After shell.cpp of
   // SensusAndroidAutoPlus by aaayd. At times only the end of a press is told.
   int pressed=0; unsigned keysLogged=0;
-  bool playPending=false,playDoubleHandled=false; DWORD playTapAt=0;
-  void switchDimMode() {
-    if(!shared::area) return;
-    const unsigned ov=shared::area->dimOverride;
-    const unsigned cur=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-    const unsigned next=(cur+1)%3;
-    shared::area->dimMode=next;
-    shared::area->dimOverride=0x80u|next;
-    ihu_log(L"[host] DIM mode double-tap switched to %u",next);
-  }
   bool eventFilter(QObject *,QEvent *e) override {
     const int type=e->type();
     if(type!=QEvent::KeyPress && type!=QEvent::KeyRelease) return false;
@@ -147,22 +138,6 @@ public:
     if(keysLogged++<200) ihu_log(L"[host] key %x %s",code,type==QEvent::KeyPress ? L"down" : L"up");
     if(!key) return false;
     if(k->isAutoRepeat()) return true;
-    if(key==3) {
-      const DWORD now=GetTickCount();
-      if(type==QEvent::KeyPress) {
-        if(playPending && (int)(now-playTapAt)<=380) {
-          playPending=false; playDoubleHandled=true; switchDimMode();
-        } else {
-          playDoubleHandled=false;
-        }
-        pressed=3;
-        return true;
-      }
-      if(playDoubleHandled) { playDoubleHandled=false; }
-      else { playPending=true; playTapAt=now; }
-      pressed=0;
-      return true;
-    }
     const bool now=type==QEvent::KeyPress || pressed!=key;
     pressed=type==QEvent::KeyPress ? key : 0;
     if(now && shared::area && shared::area->status.now) shared::press((unsigned)key);
@@ -189,22 +164,8 @@ public:
       {"exported",seen.exported},{"now",seen.now},{"mapDecoder",seen.decoder},{"mapDrawn",seen.drawn},{"mapDisplay",seen.display},{"soundKind",seen.soundKind},{"sounded",seen.sounded},{"saving",seen.saving}};
     for(auto &v:all) set(v.name,(int)v.value);
   }
-  unsigned seenDim=99;
   void readStatus() {
     const DWORD now=GetTickCount();
-    if(playPending && (int)(now-playTapAt)>380) {
-      playPending=false;
-      if(shared::area && shared::area->status.now) shared::press(3);
-    }
-    if(shared::area) {
-      const unsigned ov=shared::area->dimOverride;
-      const unsigned dm=(ov&0x80u) ? (ov&3u) : shared::area->dimMode;
-      if(dm!=seenDim) {
-        const bool first=(seenDim==99);
-        seenDim=dm; set("dimMode",(int)dm);
-        if(!first) { shared::area->dimMode=dm; boot::put(boot::in(g_base,L"dimmode"),dm); }
-      }
-    }
     if(running>1 || now-readAt<500) return;
     readAt=now;
     const check::Status s=shared::area ? shared::area->status : check::Status{};
@@ -227,71 +188,12 @@ public:
     set("hotspot",(int)b.hotspot); set("knocks",(int)b.knocks); set("far",(int)b.far);
     set("blueStep",(int)b.step); set("blueError",(int)b.error); set("blue",blue);
   }
-  // The picture of the middle screen: on the whole screen only. It is drawn over everything, also over the tile's button.
-  DWORD mirrorAt=0;
-  void pushMirror(unsigned mode) {
-    const DWORD now=GetTickCount();
-    if((int)(now-mirrorAt)<80) return;
-    if(!shared::mirror || !shared::area || !mode) return;
-    const hw::U vw=hw::motion.vw, vh=hw::motion.vh;
-    if(vw<640 || vh<720 || !hw::motion.active.get()) return;
-    mirrorAt=now;
-    const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
-    const unsigned side=104, safeW=432;
-    unsigned cx,cw,cy,ch;
-    if(mode==2) {
-      cx=0; cw=(vw*744/748)&~1u;
-      cy=(vh*18/856)&~1u; ch=(vh*608/856)&~1u;
-    } else {
-      cx=(vw*92/748)&~1u; cw=(vw*644/748)&~1u;
-      cy=(vh*65/856)&~1u; ch=(vh*555/856)&~1u;
-    }
-    if(cx>=vw) cx=0;
-    if(cy>=vh) cy=0;
-    if(cx+cw>vw) cw=(vw-cx)&~1u;
-    if(cy+ch>vh) ch=(vh-cy)&~1u;
-    if(cw<16 || ch<16) return;
-    const unsigned char *sy=hw::motion.pixels, *suv=sy+vw*vh;
-    unsigned char *dy=shared::mirror->data, *duv=dy+mw*mh;
-    const unsigned stepX=((cw-1)<<8)/safeW, stepY=((ch-1)<<8)/mh;
-    for(unsigned y=0;y<mh;y++) {
-      const unsigned fy=y*stepY, y0=cy+(fy>>8), y1=y0+1<vh ? y0+1 : y0, wy=fy&255u, wy0=256u-wy;
-      const unsigned char *r0=sy+y0*vw+cx, *r1=sy+y1*vw+cx;
-      unsigned char *dst=dy+y*mw;
-      const unsigned char leftPx=r0[0], rightPx=r0[cw-1];
-      for(unsigned x=0;x<side;x++) dst[x]=leftPx;
-      for(unsigned x=0;x<safeW;x++) {
-        const unsigned fx=x*stepX, x0=fx>>8, x1=x0+1<cw ? x0+1 : x0, wx=fx&255u, wx0=256u-wx;
-        const unsigned p00=r0[x0]*wx0+r0[x1]*wx;
-        const unsigned p10=r1[x0]*wx0+r1[x1]*wx;
-        dst[side+x]=(unsigned char)((p00*wy0+p10*wy)>>16);
-      }
-      for(unsigned x=side+safeW;x<mw;x++) dst[x]=rightPx;
-    }
-    for(unsigned y=0;y<mh/2;y++) {
-      const unsigned syy=cy/2+(y*(ch/2))/(mh/2);
-      const unsigned char *row=suv+syy*vw+cx;
-      unsigned char *dst=duv+y*mw;
-      const unsigned char lu=row[0], lv=row[1], ru=row[(cw-2)&~1u], rv=row[((cw-2)&~1u)+1];
-      for(unsigned x=0;x<side;x+=2) { dst[x]=lu; dst[x+1]=lv; }
-      for(unsigned x=0;x<safeW;x+=2) {
-        const unsigned sx=((x*cw)/safeW)&~1u;
-        dst[side+x]=row[sx]; dst[side+x+1]=row[sx+1];
-      }
-      for(unsigned x=side+safeW;x<mw;x+=2) { dst[x]=ru; dst[x+1]=rv; }
-    }
-    shared::mirror->w=mw; shared::mirror->h=mh;
-    __atomic_store_n(&shared::mirror->seq,shared::mirror->seq+1,__ATOMIC_RELEASE);
-  }
   bool uiOpen=false;
   void watch() {
     const bool on=!uiOpen && shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
-    const unsigned wantMir=(shared::area && shared::area->status.now && !hw::ended.get() && !hw::broken.get()) ? shared::area->mirrorWanted : 0u;
-    const bool wantDec=on || wantMir!=0;
     if(on!=(watching.get()!=0)) { watching.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
-    hw::motion.takes.put(wantDec);
+    hw::motion.takes.put(on);
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
-    if(wantMir && hw::motion.active.get()) { pushMirror(wantMir); if(!on && hw::motion.ready.get()) hw::motion.ready.put(0); }
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
     if(bad!=mainError) { mainError=bad; set("mainError",bad); }
   }
@@ -322,13 +224,22 @@ public:
     }
     if(fullAgain && (int)(now-fullAgain)>=0) { fullAgain=0; if(last.state!=FULL && last.state!=TILE) askFull(); }
   }
+  void showCluster() {
+    set("mapView",(int)cluster::now[cluster::View]);
+    set("mapSide",(int)cluster::now[cluster::Side]);
+    set("mapEta",(int)cluster::now[cluster::Eta]);
+    set("mapZoom",(int)cluster::now[cluster::Zoom]);
+    set("mapSong",(int)cluster::now[cluster::Song]);
+  }
   void showLibraries() { set("libraryDone",(int)libraries::done); set("libraryCount",(int)libraries::count); set("libraryKept",(int)libraries::kept); set("libraryCopying",(int)libraries::copying); set("libraries",(int)libraries::state); }
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
     if(what==15 || what==16) { uiOpen=(what==16); watch(); return; }
-    if(what>=11 && what<=14) {
-      if(shared::area) { shared::area->dimMode=(unsigned)(what-11); shared::area->dimOverride=0; seenDim=shared::area->dimMode; set("dimMode",(int)seenDim); }
+    if(what>=256 && what<256+cluster::Count*16) {
+      const unsigned k=(unsigned)(what-256)>>4, v=(unsigned)(what-256)&15;
+      ihu_log(L"[host] driver display, setting %u: %u, %s",k,v,cluster::set(k,v) ? L"kept" : L"NOT kept");
+      showCluster();
       return;
     }
     if(what==6) { if(running!=1 && blue!=1) { libraries::start(g_base); showLibraries(); } return; }
@@ -363,6 +274,7 @@ public:
       const unsigned left=wipe::run(g_base);
       if(shared::area) { shared::clear(); memset(shared::area->sound,0,sizeof shared::area->sound); memset(shared::area->mic,0,sizeof shared::area->mic); shared::area->status=check::Status{}; }
       seen=check::Status{};
+      cluster::read(); showCluster();
       publish(); state(0);
       set("wiped",left ? 2 : 1);
       return;
@@ -392,10 +304,9 @@ public:
   }
   void begin() {
     set("nativeHost",1);
+    cluster::home=g_base; cluster::read(); showCluster();
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
     if(shared::open()) {
-      unsigned dm=0;
-      if(boot::there(boot::in(g_base,L"dimmode"),&dm) && dm<=2) shared::area->dimMode=dm;
       startDecoder(); voice::begin();
     }
     if(!boot::there(boot::in(g_base,L"autostart-init"))) {

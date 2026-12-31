@@ -26,6 +26,9 @@ static unsigned begun;
 #include "places.h"
 #include "call.h"
 #include "source.h"
+#include "title.h"
+#include "fault.h"
+#include "under.h"
 using namespace check;
 static Status status;
 static wchar_t base[260];
@@ -112,10 +115,11 @@ static int work(bool byRadio) {
       DeleteFileW(file); }
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 1.0.16-beta%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
+    ihu_log(L"[receiver] VPlay 2.0-r1%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
     static const wchar_t *const reports[]={L"odbiornik.txt",L"odbiornik-1.txt",L"odbiornik-2.txt",L"odbiornik-3.txt"};
     live::begin(base,reports,4,0);
     source::repair(base);                                 // a wireless test cut short may have left the car's internet switched; put it back
+    if(quiet::lookUp()) { quiet::repair(); quiet::drop(); under::repair(); }
     if(byRadio) ihu_log(L"[service] %u words, %s; its window was seen to open before: %u",(unsigned)service::argc,service::state==1 ? L"reported to the radio" : service::state ? L"NOT reported" : L"the radio's Qt does not come back",(unsigned)boot::proof);
     const bool old=boot::update();
     unsigned looked=begun,nowAt=0;
@@ -134,7 +138,7 @@ static int work(bool byRadio) {
     }
     plane::begin(base);
     release::begin(base);
-    fourth::begin(base); reopen::opens=fourth::opened; reopen::reload=fourth::reload; present::fourthTile=fourth::step; present::mediaTile=&fourth::media; present::ourNumber=&fourth::mine; present::list=choice::step; wheel::also=choice::listen; choice::begin(base);
+    fourth::begin(base); reopen::opens=fourth::opened; reopen::reload=fourth::reload; present::fourthTile=fourth::step; present::mediaTile=&fourth::media; present::ourNumber=&fourth::mine; present::list=choice::step; wheel::also=choice::listen; choice::begin(base); title::begin(base); quiet::also=title::step;
     HANDLE thread[4]={};
     if(!status.problem) {
         const u8 *at=0;
@@ -142,6 +146,7 @@ static int work(bool byRadio) {
         unsigned e=openWall();
         for(int i=0;i<20 && e && !wall::engine && early() && !shared::area->stop;i++) { ihu_log(L"[receiver] the firewall is not there yet: %x",e); Sleep(3000); e=openWall(); }
         status.wall=e ? e : 1;
+        cluster::home=base; quiet::silent=cluster::one(cluster::Song)==cluster::Silent; quiet::calm=cluster::one(cluster::Song)==1;
         session::begin(status);
         hw::source={mapOver,mapPaused,mapPeek,mapPop,mapWant};
         finder::status=&status; finder::door=session::port[session::Control];
@@ -155,7 +160,7 @@ static int work(bool byRadio) {
         }
         // On the cable the phone is looked for in Bonjour, without it among the guests of the hotspot.
         for(int i=0;i<4;i++) if(!(thread[i]=CreateThread(0,0,!i && sock::four ? call::run : work[i],0,0,0))) ihu_log(L"[receiver] no thread %d, error %u",i,GetLastError());
-        HANDLE way=CreateThread(0,0,route::run,0,0,0),listen=CreateThread(0,0,wheel::run,0,0,0),told=CreateThread(0,0,present::run,0,0,0);
+        HANDLE way=CreateThread(0,0,route::run,0,0,0),listen=CreateThread(0,0,wheel::run,0,0,0),told=CreateThread(0,0,present::run,0,0,0),below=CreateThread(0,0,under::run,0,0,0);
         while(!shared::area->stop) {
             if(GetTickCount()-looked>1000) {
                 looked=GetTickCount();
@@ -188,6 +193,8 @@ static int work(bool byRadio) {
         if(way) { for(unsigned t=GetTickCount();GetTickCount()-t<4000 && WaitForSingleObject(way,50);) shared::area->source=quiet::source; CloseHandle(way); }
         if(listen) { WaitForSingleObject(listen,1000); CloseHandle(listen); }
         if(told) { if(WaitForSingleObject(told,3000)) ihu_log(L"[present] the radio does not answer"); CloseHandle(told); }
+        under::over=1;
+        if(below) { if(WaitForSingleObject(below,3000)) ihu_log(L"[under] the driver display does not answer"); CloseHandle(below); }
         quiet::over=1;
         // The display first: it is wiped before anything else goes.
         for(int i=3;i>=0;i--) if(thread[i]) { if(WaitForSingleObject(thread[i],8000)) ihu_log(L"[receiver] thread %d does not end",i); CloseHandle(thread[i]); }

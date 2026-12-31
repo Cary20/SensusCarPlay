@@ -11,6 +11,7 @@
 #include "copy.h"
 #include "flow.h"
 #include "icon.h"
+#include "cluster.h"
 namespace session {
 using sock::S; using sock::None; using sock::Address;
 using plist::Big; using plist::Ref; using plist::Node;
@@ -22,7 +23,6 @@ static unsigned heard;                                    // when the phone last
 static const char MainId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0001",MapId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0002";
 // What the phone draws for the driver display is left to the phone: Google Maps brings its own
 // picture there, Apple Maps the map with the route (both seen in the car).
-static const char MapUrl[]="maps:/car/instrumentcluster?showCompass=no&showETA=no&showSpeedLimit=user&maneuverLayout=leftAligned";
 static const char ListType[]="application/x-apple-binary-plist";
 enum : unsigned { Width=748, Height=856, MapWidth=1200, MapHeight=900 };
 static bool openDoors() {
@@ -230,7 +230,8 @@ static void display(Node *to,bool map) {
     w.set(v,"viewAreaTransitionControl",w.truth(false)); w.set(v,"viewAreaSupportsFocusTransfer",w.truth(false));
     w.add(w.set(d,"viewAreas",w.array()),v);
     w.set(d,"initialViewArea",0u);
-    if(map) w.set(d,"initialURL",MapUrl);
+    if(!status->now) cluster::read();
+    if(map) w.set(d,"initialURL",cluster::url());
 }
 #define FINGER 0x05,0x0d,0x09,0x22,0xa1,0x02,0x09,0x38,0x75,0x08,0x95,0x01,0x81,0x02,0x15,0x00,0x25,0x01,0x09,0x33,0x75,0x01,0x95,0x01,0x81,0x02,0x95,0x07,0x81,0x03, \
     0x05,0x01,0x26,Width&255,Width>>8,0x09,0x30,0x75,0x10,0x95,0x01,0x81,0x02,0x26,Height&255,Height>>8,0x09,0x31,0x81,0x02,0xc0
@@ -444,12 +445,13 @@ static unsigned mapAsked,mapTries,keyAt[2];
 static void askMap() {
     w.clear();
     Node *p=w.dict();
-    w.set(p,"uuid",MapId); w.set(p,"url",MapUrl);
+    w.set(p,"uuid",MapId); w.set(p,"url",cluster::url());
     const bool shown=command("showUI",p);
     const bool key=wholePicture(MapId);
     ihu_log(L"[events] asked for the driver display: %u %u",shown,key);
     mapAsked=GetTickCount(); ++mapTries;
 }
+static bool zoomMap(bool out) { w.clear(); Node *p=w.dict(); w.set(p,"uuid",MapId); w.set(p,"zoomDirection",out ? 1u : 0u); return command("changeMapZoomLevel",p); }
 static bool iapProbed=false;
 static void onEvents() {
     const int got=sock::receive(events.line,events.box+events.n,sizeof events.box-events.n);
@@ -566,7 +568,7 @@ static void endSession() {
     screen[0].end(); screen[1].end(); endEvents(); endIap(); iapProbed=false;
     for(Sounds &s:sounds) s.end();
     status->soundKind=0;
-    clock_.phone=Address{}; mapAsked=mapTries=0;
+    clock_.phone=Address{}; mapAsked=mapTries=0; cluster::restart();
     contact[0]={}; contact[1]={}; twoLogged=false;        // a finger that was down when the phone went would be down for the next one
 }
 void Line::end() { if(owner==this) { endSession(); ++status->ended; } sock::close(line); line=None; n=pn=0; c.on=false; good=false; verify.open=setup.open=false; }
@@ -790,6 +792,11 @@ static void step(unsigned ms) {
     const unsigned t=GetTickCount();
     if(clock_.phone.b[0] && t-clock_.last>=1000) askTime();
     if(events.line!=None && status->now && screen[0].wanted && !screen[1].count && mapTries<4 && (!mapTries || t-mapAsked>5000)) askMap();
+    if(events.line!=None && status->now) switch(const unsigned what=cluster::due(screen[1].count,t)) {
+        case 0: break;
+        case 1: askMap(); break;
+        default: ihu_log(L"[map] a step %s: %u",what==2 ? L"nearer" : L"further away",zoomMap(what==3));
+    }
     if(events.line!=None && status->now) {
         if(!iapProbed) {
             iapProbed=true;

@@ -305,20 +305,11 @@ next:
         if(now-came>silent) { ihu_log(L"[lent] nothing comes from the phone"); wanted=false; break; }
         if(!(*flags&Done)) { Sleep(3); i=(i+Buffers-1)%Buffers; continue; }
         fill(mixed,rate);
-        if(s.kind==1) {
-            unsigned sum=0,cnt=0;
-            for(unsigned n=0;n<part*2;n+=16) { int v=mixed[n]; if(v<0) v=-v; sum+=(unsigned)v; ++cnt; }
-            unsigned lvl=cnt ? (sum/cnt)*1000/12000 : 0;
-            if(lvl>1000) lvl=1000;
-            const unsigned prev=area->audioLevel;
-            __atomic_store_n(&area->audioLevel,(prev*2+lvl*3)/5,__ATOMIC_RELEASE);
-        }
         for(unsigned n=0;n<part;n++) if(c==2) { samples[i][2*n]=mixed[2*n]; samples[i][2*n+1]=mixed[2*n+1]; } else samples[i][n]=(short)((mixed[2*n]+mixed[2*n+1])/2);
         *flags&=~(DWORD)Done;
         if((e=wWrite(out,&header[i],sizeof(Header)))) { ihu_log(L"[lent] writing: %d",e); good=false; break; }
         ++written;
     }
-    if(s.kind==1) __atomic_store_n(&area->audioLevel,0,__ATOMIC_RELEASE);
     // What is still in the buffers is the end of a word.
     if(good && !(media && !carPlays())) for(auto &h:header) { const unsigned t=GetTickCount(); while(!(*(volatile DWORD*)&h.flags&Done) && GetTickCount()-t<200) Sleep(3); }
     wReset(out);
@@ -330,7 +321,6 @@ next:
         d=second; k=0; out=0; ihu_log(L"[lent] the other output is tried"); goto next;
     }
     lent::stop();
-    if(s.kind==1) __atomic_store_n(&area->audioLevel,0,__ATOMIC_RELEASE);
     ihu_log(L"[lent] over after %u parts, the car's sound is %s",written,ours ? L"ours" : L"another's");
     return good;
 }

@@ -28,17 +28,8 @@ struct Area {
     struct { unsigned on,known,port; char id[40],mac[18]; unsigned char number[6]; } air;
     unsigned micMode;                                     // the microphone is set up for a call (voice.h); to be undone
     unsigned micRate,micIn,micOut; short mic[MicSize];   // micRate: 0, the phone does not listen
-    unsigned dimMode,dimOverride;                        // 0 auto, 1 map, 2 mirror
-    unsigned audioLevel;                                 // 0..1000 instantaneous music envelope (voice.h -> dim.h)
-    unsigned mirrorWanted;                               // 1 when DIM wants main-screen mirror frames
-};
-struct Mirror {
-    enum : unsigned { MW=640, MH=380 };
-    unsigned seq,w,h;
-    unsigned char data[MW*MH*3/2];
 };
 static Area *area;
-static Mirror *mirror;
 #ifndef TEST
 static bool open() {
     if(area) return true;
@@ -49,8 +40,6 @@ static bool open() {
     HANDLE h=create(INVALID_HANDLE_VALUE,0,4,0,sizeof(Area),L"SensusCarPlayArea23");
     if(h && h!=INVALID_HANDLE_VALUE) area=(Area*)map(h,6,0,0,sizeof(Area));
     if(!area) ihu_log(L"[shared] no memory, error %u",GetLastError());
-    HANDLE mh=create(INVALID_HANDLE_VALUE,0,4,0,sizeof(Mirror),L"PolarPlayMirror23");
-    if(mh && mh!=INVALID_HANDLE_VALUE) mirror=(Mirror*)map(mh,6,0,0,sizeof(Mirror));
     return area!=0;
 }
 #else

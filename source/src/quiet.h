@@ -36,6 +36,10 @@ static void listen() {
 enum : unsigned { Named=5, Label=0x34, Own=0xc, Often=50 };
 static volatile int shown,named;                          // shown: the phone is with us; named: the number is ours
 static volatile unsigned turn;                            // goes up with each change: tiles.h then has the HMI ask anew
+static volatile unsigned titles;                          // goes up with each title for the driver display (title.h)
+static volatile bool calm;                                // the song stands under the map all the time: the radio's own notice of a new one is not to come (tiles.h)
+static volatile bool silent;                              // the driver wants no songs on the driver display (cluster.h, Silent)
+static void (*also)();                                    // called on quiet's thread
 static DWORD labelAt;
 static unsigned renamed;
 static bool face(DWORD &at,unsigned &number,unsigned char &own) {
@@ -135,7 +139,7 @@ static DWORD run(void*) {
     auto handler=(void*(*)(DWORD,LONG(*)(void**)))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"AddVectoredExceptionHandler");
     if(handler) handler(1,onCrash);
     repair();
-    while(!over) { step(); label(); if(!never) listen(); Sleep(200); }
+    while(!over) { step(); label(); if(!never) listen(); if(also) also(); Sleep(200); }
     shown=0; label();
     for(int i=0;i<10 && !off();i++) Sleep(100);
     if(on) ihu_log(L"[quiet] the switch stays on until the phone is connected anew or the radio restarts");
