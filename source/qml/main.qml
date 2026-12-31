@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "1.0.16-dim33"
+    property string version: "1.0.16-dim34"
     property int dimMode: 0
     property int activePane: 0
     property int nativeHost: 0
@@ -112,7 +112,7 @@ Item {
     property int page: 0                                 // 0 the first screen, 1 settings, 2 test
     onPageChanged: root.probe(page>0 ? 16 : 15)
     property bool settings: big && page>0
-    onNowChanged: if(now) page=0                         // when the phone has gone, the first screen is there again
+    onNowChanged: if(!now && page===0) page=0
     property string words: libraries && running!==1 && blue!==1 ? libraryGuide : blue ? blueGuide : guide
     // Nordic Polestar Engineered palette
     property color surface: "#18181b"
@@ -224,7 +224,7 @@ Item {
                     Text { anchors.centerIn: parent; font.pixelSize: 22; font.bold: true; color: accent; text: "VPlay 设置" }
                     MouseArea {
                         id: tileSetTap; anchors.fill: parent; z: 10
-                        onClicked: { page=1; root.wantsFullScreen() }
+                        onClicked: { page=1; root.probe(16); root.wantsFullScreen() }
                     }
                 }
             }
@@ -454,13 +454,13 @@ Item {
         // The host draws the phone's picture over this.
         Rectangle {
             objectName: "carplay"
-            anchors.fill: parent; visible: !!playing && big; z: 1; color: "black"
+            anchors.fill: parent; visible: !!playing && big && page===0; z: 1; color: "black"
             Text { anchors.centerIn: parent; font.pixelSize: 26; color: secondary; text: "正在加载 VPlay…" }
             // As Qt 5.1 has it. It says nothing of a finger that leaves while there are more than maximumTouchPoints,
             // so all of them are let in and the third is left out here.
             MultiPointTouchArea {
                 id: finger; objectName: "fingers"
-                anchors.fill: parent; enabled: !!full
+                anchors.fill: parent; enabled: !!full && page===0
                 minimumTouchPoints: 1; maximumTouchPoints: 10
                 property var slots: ({})                 // which of the two a touch is
                 // One number for one finger: x, y, 1 down and 3 moves, and which of the two it is.

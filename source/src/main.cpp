@@ -326,7 +326,7 @@ public:
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
-    if(what==15 || what==16) { uiOpen=(what==16); return; }
+    if(what==15 || what==16) { uiOpen=(what==16); watch(); return; }
     if(what>=11 && what<=14) {
       if(shared::area) { shared::area->dimMode=(unsigned)(what-11); shared::area->dimOverride=0; seenDim=shared::area->dimMode; set("dimMode",(int)seenDim); }
       return;
