@@ -304,39 +304,28 @@ static void drawMirrorView(unsigned char *buf) {
     const int mw=(int)shared::Mirror::MW, mh=(int)shared::Mirror::MH;
     const int ox=(W-mw)/2, oy=Top+(int)(Lines-mh)/2;
     const unsigned char *sy=shared::mirror->data;
-    for(int y=0;y<mh;y++) memcpy(buf+(oy+y)*W+ox,sy+y*mw,(size_t)mw);
+    for(int y=0;y<mh;y++) {
+        const int vy=(y<14) ? (y+1)*256/15 : (y>=mh-14) ? (mh-y)*256/15 : 256;
+        unsigned char *dst=buf+(oy+y)*W+ox;
+        const unsigned char *src=sy+y*mw;
+        for(int x=0;x<mw;x++) {
+            const int hx=(x<88) ? (x*256/88) : (x>=mw-88) ? ((mw-1-x)*256/88) : 256;
+            const int f=(hx*vy)>>8;
+            dst[x]=(unsigned char)((src[x]*f)>>8);
+        }
+    }
     const unsigned char *suv=sy+mw*mh;
     unsigned char *duv=buf+W*H+(oy/2)*W+ox;
-    for(int y=0;y<mh/2;y++) memcpy(duv+y*W,suv+y*mw,(size_t)mw);
-    // Audi Virtual Cockpit style rounded card (r=10) with subtle 1px glass border
-    const int r=10;
-    for(int x=ox+r;x<ox+mw-r;x++) {
-        buf[oy*W+x]=(unsigned char)((buf[oy*W+x]*2+130)/3);
-        buf[(oy+mh-1)*W+x]=(unsigned char)((buf[(oy+mh-1)*W+x]*2+95)/3);
-    }
-    for(int y=oy+r;y<oy+mh-r;y++) {
-        buf[y*W+ox]=(unsigned char)((buf[y*W+ox]*2+110)/3);
-        buf[y*W+ox+mw-1]=(unsigned char)((buf[y*W+ox+mw-1]*2+110)/3);
-    }
-    for(int dy=0;dy<r;dy++) {
-        for(int dx=0;dx<r;dx++) {
-            const float dist=fSqrt((float)((r-dx)*(r-dx)+(r-dy)*(r-dy)));
-            if(dist>(float)r) {
-                const int xs[2]={ox+dx, ox+mw-1-dx};
-                const int ys[2]={oy+dy, oy+mh-1-dy};
-                for(int yi=0;yi<2;yi++) for(int xi=0;xi<2;xi++) {
-                    buf[ys[yi]*W+xs[xi]]=0;
-                    if((xs[xi]&1)==0 && (ys[yi]&1)==0) {
-                        buf[W*H+(ys[yi]/2)*W+xs[xi]]=128;
-                        buf[W*H+(ys[yi]/2)*W+xs[xi]+1]=128;
-                    }
-                }
-            } else if(dist>(float)(r-1)) {
-                const int xs[2]={ox+dx, ox+mw-1-dx};
-                const int ys[2]={oy+dy, oy+mh-1-dy};
-                for(int yi=0;yi<2;yi++) for(int xi=0;xi<2;xi++)
-                    buf[ys[yi]*W+xs[xi]]=(unsigned char)((buf[ys[yi]*W+xs[xi]]*2+120)/3);
-            }
+    for(int y=0;y<mh/2;y++) {
+        const int py=y*2;
+        const int vy=(py<14) ? (py+1)*256/15 : (py>=mh-14) ? (mh-py)*256/15 : 256;
+        unsigned char *d=duv+y*W;
+        const unsigned char *s=suv+y*mw;
+        for(int x=0;x<mw;x+=2) {
+            const int hx=(x<88) ? (x*256/88) : (x>=mw-88) ? ((mw-1-x)*256/88) : 256;
+            const int f=(hx*vy)>>8;
+            d[x]=(unsigned char)(128+((((int)s[x]-128)*f)>>8));
+            d[x+1]=(unsigned char)(128+((((int)s[x+1]-128)*f)>>8));
         }
     }
 }

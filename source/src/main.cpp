@@ -237,13 +237,14 @@ public:
     if(vw<640 || vh<720 || !hw::motion.active.get()) return;
     mirrorAt=now;
     const unsigned mw=shared::Mirror::MW, mh=shared::Mirror::MH;
+    const unsigned side=88, safeW=464;
     unsigned cx,cw,cy,ch;
     if(mode==2) {
       cx=0; cw=(vw*744/748)&~1u;
-      cy=(vh*44/856)&~1u; ch=(vh*594/856)&~1u;
+      cy=(vh*44/856)&~1u; ch=(vh*608/856)&~1u;
     } else {
-      cx=(vw*88/748)&~1u; cw=(vw*648/748)&~1u;
-      cy=(vh*72/856)&~1u; ch=(vh*518/856)&~1u;
+      cx=(vw*92/748)&~1u; cw=(vw*644/748)&~1u;
+      cy=(vh*65/856)&~1u; ch=(vh*555/856)&~1u;
     }
     if(cx>=vw) cx=0;
     if(cy>=vh) cy=0;
@@ -256,16 +257,22 @@ public:
       const unsigned syy=cy+(y*ch)/mh;
       const unsigned char *row=sy+syy*vw+cx;
       unsigned char *dst=dy+y*mw;
-      for(unsigned x=0;x<mw;x++) dst[x]=row[(x*cw)/mw];
+      const unsigned char leftPx=row[0], rightPx=row[cw-1];
+      for(unsigned x=0;x<side;x++) dst[x]=leftPx;
+      for(unsigned x=0;x<safeW;x++) dst[side+x]=row[(x*cw)/safeW];
+      for(unsigned x=side+safeW;x<mw;x++) dst[x]=rightPx;
     }
     for(unsigned y=0;y<mh/2;y++) {
       const unsigned syy=cy/2+(y*(ch/2))/(mh/2);
       const unsigned char *row=suv+syy*vw+cx;
       unsigned char *dst=duv+y*mw;
-      for(unsigned x=0;x<mw;x+=2) {
-        const unsigned sx=((x*cw)/mw)&~1u;
-        dst[x]=row[sx]; dst[x+1]=row[sx+1];
+      const unsigned char lu=row[0], lv=row[1], ru=row[(cw-2)&~1u], rv=row[((cw-2)&~1u)+1];
+      for(unsigned x=0;x<side;x+=2) { dst[x]=lu; dst[x+1]=lv; }
+      for(unsigned x=0;x<safeW;x+=2) {
+        const unsigned sx=((x*cw)/safeW)&~1u;
+        dst[side+x]=row[sx]; dst[side+x+1]=row[sx+1];
       }
+      for(unsigned x=side+safeW;x<mw;x+=2) { dst[x]=ru; dst[x+1]=rv; }
     }
     shared::mirror->w=mw; shared::mirror->h=mh;
     __atomic_store_n(&shared::mirror->seq,shared::mirror->seq+1,__ATOMIC_RELEASE);
