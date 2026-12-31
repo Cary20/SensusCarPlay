@@ -24,7 +24,7 @@ static const char MainId[]="4d6f1f5e-5a0c-4c57-9d5b-0c1b7e2a0001",MapId[]="4d6f1
 // picture there, Apple Maps the map with the route (both seen in the car).
 static const char MapUrl[]="maps:/car/instrumentcluster?showCompass=no&showETA=no&showSpeedLimit=user&maneuverLayout=leftAligned";
 static const char ListType[]="application/x-apple-binary-plist";
-enum : unsigned { Width=748, Height=856, MapWidth=960, MapHeight=720 };
+enum : unsigned { Width=748, Height=856, MapWidth=1200, MapHeight=900 };
 static bool openDoors() {
     for(unsigned base=52100;base<52200;base+=20) {
         unsigned i=0;
@@ -218,14 +218,14 @@ static void display(Node *to,bool map) {
     const unsigned wide=map?MapWidth:Width,high=map?MapHeight:Height;
     w.set(d,"uuid",map?MapId:MainId); w.set(d,"type",map?111u:110u); w.set(d,"maxFPS",30u);
     w.set(d,"widthPixels",wide); w.set(d,"heightPixels",high);
-    w.set(d,"widthPhysical",map?165u:129u); w.set(d,"heightPhysical",map?124u:148u);
+    w.set(d,"widthPhysical",map?206u:129u); w.set(d,"heightPhysical",map?155u:148u);
     w.set(d,"features",10u); w.set(d,"primaryInputDevice",1u);
     w.set(d,"cornerMasks",w.truth(false)); w.set(d,"adjacentViewAreas",w.array());
     w.set(d,"uiAppearanceMode",0u); w.set(d,"uiAppearanceSetting",0u); w.set(d,"mapAppearanceMode",0u); w.set(d,"mapAppearanceSetting",0u);
     // On the driver display the gauges leave 464 x 380 of the surface free, from line 34 (dim.h). The directions
     // begin 8 lines lower, or they would touch the upper edge of the map.
     Node *v=area(0,0,wide,high);
-    Node *safe=w.set(v,"safeArea",map ? area(132,63,696,555) : area(0,0,wide,high));
+    Node *safe=w.set(v,"safeArea",map ? area(165,79,870,694) : area(0,0,wide,high));
     w.set(safe,"drawUIOutsideSafeArea",w.truth(false));
     w.set(v,"viewAreaTransitionControl",w.truth(false)); w.set(v,"viewAreaSupportsFocusTransfer",w.truth(false));
     w.add(w.set(d,"viewAreas",w.array()),v);
