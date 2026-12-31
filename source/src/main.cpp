@@ -170,9 +170,9 @@ public:
   }
 
   /* A change of place begins, or only a swipe: agree, and stay visible until it is known how it ends. */
-  void onWill() { whole.begins(GetTickCount()); described = 0; settle = SETTLE; ivi.will_done(sysui, 1 /* no capture */); }
+  void onWill() { whole.begins(GetTickCount()); whole.there(); described = 0; settle = SETTLE; if(view) view->as<QQuickWindow>()->update(); ivi.will_done(sysui, 1 /* no capture */); }
   /* It is done. Answer at once: waiting for a new frame leaves the unit's spinner up. */
-  void onDid() { whole.ends(); look(); ivi.did_done(sysui, 0 /* drawn */); settle = SETTLE; }
+  void onDid() { whole.ends(); look(); if(view) view->as<QQuickWindow>()->update(); ivi.did_done(sysui, 0 /* drawn */); settle = SETTLE; }
   void onFrame() { if (!frames++) ihu_log(L"[host] first frame"); }
   void askFull() { ihu_log(L"[host] asking for full screen, %u", whole.asked); if (sysui) ivi.full_screen(sysui); }
   void onFull() { whole.touched(GetTickCount()); if (whole.ask(GetTickCount())) askFull(); }
@@ -471,9 +471,12 @@ private:
         set("placeY", place.y);
         set("placeWidth", place.w);
         set("placeHeight", place.h);
+        const int prevState = last.state;
+        last = l;
         set("banner", banner);
         set("full", l.state == FULL);
         hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, place.w, place.h };
+        if (prevState == FULL && l.state == TILE) { whole.there(); whole.cameAt = 0; watch(); if (view) view->as<QQuickWindow>()->update(); }
       }
     }
     if (visible == shown) return;
