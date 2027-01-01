@@ -248,15 +248,6 @@ public:
       }
       return;
     }
-    if(what==17 || what==18) {
-      const wchar_t *file=boot::in(g_base,L"nav-split");
-      if(what==17) boot::put(file,1); else DeleteFileW(file);
-      const bool on=boot::there(file);
-      if(shared::area) __atomic_store_n(&shared::area->navSplit,on ? 1u : 0u,__ATOMIC_RELEASE);
-      ihu_log(L"[host] nav independent track: %s",on ? L"on" : L"off");
-      set("navSplit",on);
-      return;
-    }
     if(what==6) { if(running!=1 && blue!=1) { libraries::start(g_base); showLibraries(); } return; }
     if(what==7 || what==8) {
       const bool done=boot::set(g_base,g_dir,what==7),now=boot::wanted(g_base);
@@ -320,11 +311,8 @@ public:
   void begin() {
     set("nativeHost",1);
     cluster::home=g_base; cluster::read(); showCluster();
-    const bool splitOn=boot::there(boot::in(g_base,L"nav-split"));
-    set("navSplit",splitOn);
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
     if(shared::open()) {
-      __atomic_store_n(&shared::area->navSplit,splitOn ? 1u : 0u,__ATOMIC_RELEASE);
       startDecoder(); voice::begin();
     }
     if(!boot::there(boot::in(g_base,L"autostart-init"))) {

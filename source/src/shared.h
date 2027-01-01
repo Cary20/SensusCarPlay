@@ -28,7 +28,7 @@ struct Area {
     struct { unsigned on,known,port; char id[40],mac[18]; unsigned char number[6]; } air;
     unsigned micMode;                                     // the microphone is set up for a call (voice.h); to be undone
     unsigned micRate,micIn,micOut; short mic[MicSize];   // micRate: 0, the phone does not listen
-    unsigned mapDirty,mapZoomReq,navSplit;               // live cluster refresh, zoom step (1 in, 2 out), separate nav RG Output
+    unsigned mapDirty,mapZoomReq;                        // live cluster refresh, zoom step (1 in, 2 out)
 };
 static Area *area;
 #ifndef TEST

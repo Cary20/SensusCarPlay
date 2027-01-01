@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "2.0-r3"
+    property string version: "2.0-r4"
     property int mapView: 0
     property int mapSide: 1
     property int mapEta: 0
@@ -111,7 +111,6 @@ Item {
     ]
     property int autoStart: 0
     property int oldMusic: 0                             // music goes the way it did before 1.0.7
-    property int navSplit: 0                             // separate RG Output track for nav prompts (opt-in)
     property int autoFailed: 0                           // 1 it could not be changed, 2 it went off by itself
     property bool big: !!full || !nativeHost
     onBigChanged: if(!big && page!==0) page=0
@@ -323,20 +322,8 @@ Item {
                                       "未启用：开启后接入 iPhone 将自动进入全屏 VPlay。"
             }
             Rectangle {
-                objectName: "navSplitSwitch"
-                x: 0; y: 244; width: parent.width; height: 92; radius: 24; color: surface
-                Text { x: 26; y: 18; font.pixelSize: 25; color: "white"; text: "导航独立音轨" }
-                Text { x: 26; y: 52; font.pixelSize: 18; color: secondary; text: "播歌时调媒体音量，报路口时单独调导航音量（可随时关闭）" }
-                Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 24; y: 18; width: 98; height: 56; radius: 28
-                    color: navSplit ? "#30c85a" : "#525257"; opacity: libraries===1 ? 0.5 : 1
-                    Rectangle { x: navSplit ? 46 : 4; y: 4; width: 48; height: 48; radius: 24; color: "white" }
-                    MouseArea { anchors.fill: parent; anchors.margins: -12; enabled: libraries!==1; onClicked: root.probe(navSplit ? 18 : 17) }
-                }
-            }
-            Rectangle {
                 objectName: "exportLogsGeneral"
-                x: 0; y: 356; width: parent.width; height: 84; radius: 24; color: exportGenTap.pressed ? "#2c2d33" : surface
+                x: 0; y: 260; width: parent.width; height: 84; radius: 24; color: exportGenTap.pressed ? "#2c2d33" : surface
                 Text {
                     x: 26; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 25; color: "white"
                     text: "诊断日志"
