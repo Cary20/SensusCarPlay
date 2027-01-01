@@ -115,7 +115,7 @@ static int work(bool byRadio) {
       DeleteFileW(file); }
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] VPlay 2.0-r1%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
+    ihu_log(L"[receiver] VPlay 2.0-r2%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
     static const wchar_t *const reports[]={L"odbiornik.txt",L"odbiornik-1.txt",L"odbiornik-2.txt",L"odbiornik-3.txt"};
     live::begin(base,reports,4,0);
     source::repair(base);                                 // a wireless test cut short may have left the car's internet switched; put it back

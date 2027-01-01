@@ -797,6 +797,17 @@ static void step(unsigned ms) {
         case 1: askMap(); break;
         default: ihu_log(L"[map] a step %s: %u",what==2 ? L"nearer" : L"further away",zoomMap(what==3));
     }
+    if(events.line!=None && status->now && shared::area) {
+        static unsigned seenDirty=0;
+        const unsigned dirty=__atomic_load_n(&shared::area->mapDirty,__ATOMIC_ACQUIRE);
+        if(dirty!=seenDirty) {
+            seenDirty=dirty;
+            cluster::read();
+            if(screen[0].wanted) askMap();
+        }
+        const unsigned zreq=__atomic_exchange_n(&shared::area->mapZoomReq,0u,__ATOMIC_ACQ_REL);
+        if(zreq && screen[1].line!=None) ihu_log(L"[map] live zoom %s: %u",zreq==1 ? L"nearer" : L"further away",zoomMap(zreq==2));
+    }
     if(events.line!=None && status->now) {
         if(!iapProbed) {
             iapProbed=true;

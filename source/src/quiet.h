@@ -139,7 +139,7 @@ static DWORD run(void*) {
     auto handler=(void*(*)(DWORD,LONG(*)(void**)))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"AddVectoredExceptionHandler");
     if(handler) handler(1,onCrash);
     repair();
-    while(!over) { step(); label(); if(!never) listen(); if(also) also(); Sleep(200); }
+    while(!over) { step(); label(); if(!never) listen(); if(also) also(); Sleep(shown ? 80 : 200); }
     shown=0; label();
     for(int i=0;i<10 && !off();i++) Sleep(100);
     if(on) ihu_log(L"[quiet] the switch stays on until the phone is connected anew or the radio restarts");

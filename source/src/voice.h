@@ -114,7 +114,8 @@ static bool add(int i,int *mix,unsigned rate,int loud) {
 static void fill(short *out,unsigned rate) {
     static int mix[Frames*2];
     memset(mix,0,sizeof mix);
-    const bool voice=add(1,mix,rate,256);
+    const bool split=area->navSplit && area->sound[0].on && area->sound[0].kind==1;
+    const bool voice=split ? (area->sound[1].on && waiting(1)>=2) : add(1,mix,rate,256);
     const int low=area->sound[0].kind==1 ? 90 : 256;      // music is softer while somebody speaks
     if(voice) level=level>low+16 ? level-16 : low; else level=level<252 ? level+4 : 256;
     add(0,mix,rate,level);
@@ -488,8 +489,61 @@ static DWORD listen(void*) {
         fed=GetTickCount();
     }
 }
+static DWORD navTrack(void*) {
+    while(!core || !wOpen) Sleep(200);
+    static int navMix[Frames*2];
+    static short navSamples[Buffers][Frames*2];
+    static Header navHeader[Buffers];
+    for(;;) {
+        Sleep(20);
+        if(!area->soundReady || !area->navSplit || !area->sound[0].on || area->sound[0].kind!=1) continue;
+        if(!area->sound[1].on || waiting(1)<2) continue;
+        const DWORD d=named(L"RG Output");
+        if(d==~0u) { Sleep(100); continue; }
+        const Sound &s1=area->sound[1];
+        const unsigned r0=(s1.rate>=8000 && s1.rate<=48000) ? s1.rate : 44100;
+        const unsigned c0=(s1.channels==1 || s1.channels==2) ? s1.channels : 2;
+        const Format fmt[2]={{1,(WORD)c0,r0,r0*c0*2,(WORD)(c0*2),16,0},{1,2,44100,176400,4,16,0}};
+        HANDLE out=0; int e=1; unsigned k=0;
+        for(;k<2;k++) { e=wOpen(&out,d,&fmt[k],0,0,0); if(!e) break; }
+        if(e || !out) { Sleep(150); continue; }
+        const unsigned c=fmt[k].channels, rate=fmt[k].rate;
+        ihu_log(L"[nav] RG Output %d at %u Hz, %u channels opened",(int)d,rate,c);
+        bool good=true;
+        for(unsigned i=0;i<Buffers;i++) { navHeader[i]=Header{}; navHeader[i].data=(char*)navSamples[i]; navHeader[i].length=Frames*c*2; if(wPrepare(out,&navHeader[i],sizeof(Header))) good=false; navHeader[i].flags|=Done; }
+        unsigned idleAt=0;
+        for(unsigned i=0;good;i=(i+1)%Buffers) {
+            volatile DWORD *flags=&navHeader[i].flags;
+            const unsigned t=GetTickCount();
+            while(!(*flags&Done) && good) { if(GetTickCount()-t>1000) good=false; else Sleep(3); }
+            if(!good || !area->navSplit || !area->sound[0].on || area->sound[0].kind!=1) break;
+            memset(navMix,0,sizeof navMix);
+            const unsigned prevPart=part; part=Frames;
+            const bool wrote=add(1,navMix,rate,256);
+            part=prevPart;
+            if(wrote) {
+                idleAt=0;
+                for(unsigned n=0;n<Frames;n++) if(c==2) { navSamples[i][2*n]=(short)(navMix[2*n]>32767?32767:navMix[2*n]<-32768?-32768:navMix[2*n]); navSamples[i][2*n+1]=(short)(navMix[2*n+1]>32767?32767:navMix[2*n+1]<-32768?-32768:navMix[2*n+1]); }
+                else { const int m=(navMix[2*n]+navMix[2*n+1])/2; navSamples[i][n]=(short)(m>32767?32767:m<-32768?-32768:m); }
+                *flags&=~(DWORD)Done;
+                if(wWrite(out,&navHeader[i],sizeof(Header))) break;
+            } else {
+                const unsigned now=GetTickCount();
+                if(!idleAt) idleAt=now|1;
+                if(!area->sound[1].on && waiting(1)<2) break;
+                if((int)(now-idleAt)>450) break;
+                Sleep(10);
+                i=(i+Buffers-1)%Buffers;
+            }
+        }
+        wReset(out);
+        for(auto &h:navHeader) wUnprepare(out,&h,sizeof(Header));
+        wClose(out);
+        ihu_log(L"[nav] RG Output closed");
+    }
+}
 static void begin() {
-    DWORD (*const work[])(void*)={run,listen};
+    DWORD (*const work[])(void*)={run,listen,navTrack};
     for(auto f:work) {
         HANDLE h=CreateThread(0,0,f,0,0,0);
         auto set=(BOOL(*)(HANDLE,int))GetProcAddressW(LoadLibraryW(L"coredll.dll"),L"CeSetThreadPriority");

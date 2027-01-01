@@ -238,8 +238,23 @@ public:
     if(what==15 || what==16) { uiOpen=(what==16); watch(); return; }
     if(what>=256 && what<256+cluster::Count*16) {
       const unsigned k=(unsigned)(what-256)>>4, v=(unsigned)(what-256)&15;
-      ihu_log(L"[host] driver display, setting %u: %u, %s",k,v,cluster::set(k,v) ? L"kept" : L"NOT kept");
+      const unsigned oldZoom=cluster::now[cluster::Zoom];
+      const bool ok=cluster::set(k,v);
+      ihu_log(L"[host] driver display, setting %u: %u, %s",k,v,ok ? L"kept" : L"NOT kept");
       showCluster();
+      if(ok && shared::area && shared::area->status.now) {
+        if(k==cluster::View || k==cluster::Side || k==cluster::Eta) __atomic_add_fetch(&shared::area->mapDirty,1u,__ATOMIC_RELEASE);
+        else if(k==cluster::Zoom) __atomic_store_n(&shared::area->mapZoomReq,(v>oldZoom ? 1u : v<oldZoom ? 2u : 0u),__ATOMIC_RELEASE);
+      }
+      return;
+    }
+    if(what==17 || what==18) {
+      const wchar_t *file=boot::in(g_base,L"nav-split");
+      if(what==17) boot::put(file,1); else DeleteFileW(file);
+      const bool on=boot::there(file);
+      if(shared::area) __atomic_store_n(&shared::area->navSplit,on ? 1u : 0u,__ATOMIC_RELEASE);
+      ihu_log(L"[host] nav independent track: %s",on ? L"on" : L"off");
+      set("navSplit",on);
       return;
     }
     if(what==6) { if(running!=1 && blue!=1) { libraries::start(g_base); showLibraries(); } return; }
@@ -305,8 +320,15 @@ public:
   void begin() {
     set("nativeHost",1);
     cluster::home=g_base; cluster::read(); showCluster();
+    if(!boot::there(boot::in(g_base,L"nav-split-init"))) {
+      boot::put(boot::in(g_base,L"nav-split-init"),1);
+      boot::put(boot::in(g_base,L"nav-split"),1);
+    }
+    const bool splitOn=boot::there(boot::in(g_base,L"nav-split"));
+    set("navSplit",splitOn);
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
     if(shared::open()) {
+      __atomic_store_n(&shared::area->navSplit,splitOn ? 1u : 0u,__ATOMIC_RELEASE);
       startDecoder(); voice::begin();
     }
     if(!boot::there(boot::in(g_base,L"autostart-init"))) {

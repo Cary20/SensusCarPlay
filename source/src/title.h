@@ -12,7 +12,7 @@
 namespace title {
 enum : unsigned { Manager=0xd0574, Places=5, First=0x2c, Size=0x30, Place=0x3c, Music=1,        // of a place: +4 what it holds
     Begun=8, State=0x18, Picture=0x1d, Plays=0x20, Ours=0x2d,        // of the manager: its part has begun; the picture 0 none, 1 on its way, 2 there; whose it was; the two for muting
-    Settle=600, Late=4000,                               // ms: until a new title's picture is asked for; how long a title waits for it
+    Settle=80, Late=4000,                                // ms: until a new title's picture is asked for; how long a title waits for it
     Wait=1000, Again=15000, Most=3 };                    // ms after the session began; until it is asked again; how often
 static wchar_t mark[340];                                 // a file, there only while the radio's library is at work
 static bool off,said;
@@ -108,7 +108,7 @@ static void step() {
     const bool late=told==now && bare && state==2;
     if(!asks || holds!=Music || (told==now && !late)) return;
     const int age=(int)(t-newAt);
-    if(age<(int)Settle || (state==1 && age<(int)Late)) return;
+    if(age<(int)Settle || (!pictures && state==1 && age<(int)Late)) return;
     const bool good=place==now || put(face+Place,&now,4);
     ihu_log(L"[title] a title for the driver display, place %u, %s: %u (1 is good), after %d ms",now,state==2 ? L"with its picture" : L"no picture",(unsigned)good,age);
     told=now; bare=state!=2;

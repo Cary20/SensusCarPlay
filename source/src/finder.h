@@ -146,7 +146,7 @@ static void announce() {
 }
 // The phone says yes and does not come? Then: 1. is asked to go to the car's own receiver, whose
 // door is shut: it shows whether the phone tries at all. 2. we answer to the number of that receiver.
-enum : unsigned { Second=6000, Third=12000 };
+enum : unsigned { Second=40000, Third=65000 };
 static unsigned part,preferredPart=0;
 static DWORD run(void*) {
     if(!load()) { status->problem=4; return 0; }
