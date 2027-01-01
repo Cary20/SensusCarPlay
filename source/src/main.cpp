@@ -320,10 +320,6 @@ public:
   void begin() {
     set("nativeHost",1);
     cluster::home=g_base; cluster::read(); showCluster();
-    if(!boot::there(boot::in(g_base,L"nav-split-init"))) {
-      boot::put(boot::in(g_base,L"nav-split-init"),1);
-      boot::put(boot::in(g_base,L"nav-split"),1);
-    }
     const bool splitOn=boot::there(boot::in(g_base,L"nav-split"));
     set("navSplit",splitOn);
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);

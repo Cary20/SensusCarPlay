@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "2.0-r2"
+    property string version: "2.0-r3"
     property int mapView: 0
     property int mapSide: 1
     property int mapEta: 0
@@ -111,9 +111,10 @@ Item {
     ]
     property int autoStart: 0
     property int oldMusic: 0                             // music goes the way it did before 1.0.7
-    property int navSplit: 1                             // separate RG Output track for nav prompts
+    property int navSplit: 0                             // separate RG Output track for nav prompts (opt-in)
     property int autoFailed: 0                           // 1 it could not be changed, 2 it went off by itself
     property bool big: !!full || !nativeHost
+    onBigChanged: if(!big && page!==0) page=0
     property int page: 0                                 // 0 the first screen, 1 settings, 2 test
     onPageChanged: root.probe(page>0 ? 16 : 15)
     property bool settings: big && page>0

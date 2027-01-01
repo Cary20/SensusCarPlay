@@ -500,10 +500,7 @@ static DWORD navTrack(void*) {
         if(!area->sound[1].on || waiting(1)<2) continue;
         const DWORD d=named(L"RG Output");
         if(d==~0u) { Sleep(100); continue; }
-        const Sound &s1=area->sound[1];
-        const unsigned r0=(s1.rate>=8000 && s1.rate<=48000) ? s1.rate : 44100;
-        const unsigned c0=(s1.channels==1 || s1.channels==2) ? s1.channels : 2;
-        const Format fmt[2]={{1,(WORD)c0,r0,r0*c0*2,(WORD)(c0*2),16,0},{1,2,44100,176400,4,16,0}};
+        const Format fmt[2]={{1,2,44100,176400,4,16,0},{1,2,48000,192000,4,16,0}};
         HANDLE out=0; int e=1; unsigned k=0;
         for(;k<2;k++) { e=wOpen(&out,d,&fmt[k],0,0,0); if(!e) break; }
         if(e || !out) { Sleep(150); continue; }
