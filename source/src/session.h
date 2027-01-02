@@ -221,7 +221,8 @@ static void display(Node *to,bool map) {
     w.set(d,"widthPhysical",map?206u:129u); w.set(d,"heightPhysical",map?155u:148u);
     w.set(d,"features",10u); w.set(d,"primaryInputDevice",1u);
     w.set(d,"cornerMasks",w.truth(false)); w.set(d,"adjacentViewAreas",w.array());
-    w.set(d,"uiAppearanceMode",0u); w.set(d,"uiAppearanceSetting",0u); w.set(d,"mapAppearanceMode",0u); w.set(d,"mapAppearanceSetting",0u);
+    const unsigned dark=cluster::isDark() ? 1u : 0u;
+    w.set(d,"uiAppearanceMode",dark); w.set(d,"uiAppearanceSetting",dark); w.set(d,"mapAppearanceMode",dark); w.set(d,"mapAppearanceSetting",dark);
     // On the driver display the gauges leave 464 x 380 of the surface free, from line 34 (dim.h). The directions
     // begin 8 lines lower, or they would touch the upper edge of the map.
     Node *v=area(0,0,wide,high);
@@ -254,7 +255,7 @@ static unsigned info() {
     w.set(r,"sourceVersion",Version); w.set(r,"features",w.number(Features)); w.set(r,"statusFlags",4u);
     w.set(r,"model",Name); w.set(r,"manufacturer",Name); w.set(r,"deviceID",macText);
     w.add(w.set(r,"bluetoothIDs",w.array()),w.text(macText));
-    w.set(r,"name",Name); w.set(r,"nightMode",w.truth(false)); w.set(r,"rightHandDrive",w.truth(false));
+    w.set(r,"name",Name); w.set(r,"nightMode",w.truth(cluster::isDark())); w.set(r,"rightHandDrive",w.truth(false));
     w.set(r,"keepAliveLowPower",w.truth(true)); w.set(r,"keepAliveSendStatsAsBody",w.truth(false));
     Node *m=w.set(r,"modes",w.dict());
     Node *a=w.set(m,"resources",w.array());

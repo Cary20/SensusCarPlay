@@ -114,9 +114,9 @@ static bool add(int i,int *mix,unsigned rate,int loud) {
 static void fill(short *out,unsigned rate) {
     static int mix[Frames*2];
     memset(mix,0,sizeof mix);
-    const bool voice=add(1,mix,rate,256);
-    const int low=area->sound[0].kind==1 ? 90 : 256;      // music is softer while somebody speaks
-    if(voice) level=level>low+16 ? level-16 : low; else level=level<252 ? level+4 : 256;
+    const bool voice=add(1,mix,rate,384);
+    const int low=area->sound[0].kind==1 ? 36 : 256;      // duck music deeper so navigation voice is clear
+    if(voice) level=level>low+32 ? level-32 : low; else level=level<252 ? level+4 : 256;
     add(0,mix,rate,level);
     for(unsigned i=0;i<part*2;i++) out[i]=(short)(mix[i]>32767 ? 32767 : mix[i]<-32768 ? -32768 : mix[i]);
 }

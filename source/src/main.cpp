@@ -230,12 +230,19 @@ public:
     set("mapEta",(int)cluster::now[cluster::Eta]);
     set("mapZoom",(int)cluster::now[cluster::Zoom]);
     set("mapSong",(int)cluster::now[cluster::Song]);
+    set("darkMap",cluster::isDark());
   }
   void showLibraries() { set("libraryDone",(int)libraries::done); set("libraryCount",(int)libraries::count); set("libraryKept",(int)libraries::kept); set("libraryCopying",(int)libraries::copying); set("libraries",(int)libraries::state); }
   void onProbe(int what) {
     if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
     if(what==15 || what==16) { uiOpen=(what==16); watch(); return; }
+    if(what==19 || what==20) {
+      const bool ok=cluster::setDark(what==19);
+      ihu_log(L"[host] CarPlay dark map: %s (%s)",what==19 ? L"on" : L"off",ok ? L"kept" : L"NOT kept");
+      showCluster();
+      return;
+    }
     if(what>=256 && what<256+cluster::Count*16) {
       const unsigned k=(unsigned)(what-256)>>4, v=(unsigned)(what-256)&15;
       const unsigned oldZoom=cluster::now[cluster::Zoom];

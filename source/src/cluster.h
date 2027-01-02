@@ -55,4 +55,30 @@ static unsigned due(unsigned pictures,unsigned t) {
     lastStep=t; ++steps;
     return now[Zoom]>Middle ? 2 : 3;
 }
+static bool isDark() {
+    if(!home) return true;
+    wchar_t init[340],flag[340];
+    wsprintfW(init,L"%sdata\\dark-map-init",home);
+    wsprintfW(flag,L"%sdata\\dark-map",home);
+    if(GetFileAttributesW(init)==INVALID_FILE_ATTRIBUTES) {
+        HANDLE h=CreateFileW(init,GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+        if(h!=INVALID_HANDLE_VALUE) CloseHandle(h);
+        HANDLE f=CreateFileW(flag,GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+        if(f!=INVALID_HANDLE_VALUE) CloseHandle(f);
+    }
+    return GetFileAttributesW(flag)!=INVALID_FILE_ATTRIBUTES;
+}
+static bool setDark(bool on) {
+    if(!home) return false;
+    isDark();
+    wchar_t flag[340];
+    wsprintfW(flag,L"%sdata\\dark-map",home);
+    if(on) {
+        HANDLE f=CreateFileW(flag,GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+        if(f==INVALID_HANDLE_VALUE) return false;
+        CloseHandle(f);
+        return true;
+    }
+    return DeleteFileW(flag) || GetLastError()==2;
+}
 }
