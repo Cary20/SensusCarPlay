@@ -9,7 +9,7 @@ Item {
     property int placeHeight: 0
     property int banner: 0
     property int full: 0
-    property string version: "2.0-r5"
+    property string version: "2.0-r6"
     property int mapView: 0
     property int mapSide: 1
     property int mapEta: 0
